@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import '../../data/repository.dart';
 import '../../models/models.dart';
 import '../../widgets/async_views.dart';
+import '../../widgets/sign_out.dart';
+import '../join/join_with_code_screen.dart';
 
 /// Lists the organisations this person belongs to.
 class OrgPickerScreen extends StatelessWidget {
@@ -27,9 +29,14 @@ class OrgPickerScreen extends StatelessWidget {
         title: const Text('Choose organisation'),
         actions: [
           IconButton(
+            tooltip: 'Join with a class code',
+            icon: const Icon(Icons.key_rounded),
+            onPressed: () => _openJoin(context),
+          ),
+          IconButton(
             tooltip: 'Sign out',
             icon: const Icon(Icons.logout),
-            onPressed: () => FirebaseAuth.instance.signOut(),
+            onPressed: () => confirmSignOut(context),
           ),
         ],
       ),
@@ -38,10 +45,22 @@ class OrgPickerScreen extends StatelessWidget {
         builder: (context, memberships) {
           final active = memberships.where((m) => m.isActive).toList();
           if (active.isEmpty) {
-            return EmptyMessage(
-              icon: Icons.domain_disabled,
-              text: 'You are signed in as ${user.email}, but no organisation has added you yet '
-                  '(or your access is suspended). Contact your school or organisation.',
+            return Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                EmptyMessage(
+                  icon: Icons.domain_disabled,
+                  text: user.isAnonymous
+                      ? 'You are not in a class yet.'
+                      : 'You are signed in as ${user.email}, but no organisation has added you yet '
+                          '(or your access is suspended). Contact your school or organisation.',
+                ),
+                FilledButton.icon(
+                  icon: const Icon(Icons.key_rounded),
+                  label: const Text('I have a class code'),
+                  onPressed: () => _openJoin(context),
+                ),
+              ],
             );
           }
           if (active.length == 1 && autoSelectSingle) {
@@ -57,6 +76,10 @@ class OrgPickerScreen extends StatelessWidget {
       ),
     );
   }
+}
+
+void _openJoin(BuildContext context) {
+  Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const JoinWithCodeScreen()));
 }
 
 class _OrgTile extends StatelessWidget {

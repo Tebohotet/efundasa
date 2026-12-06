@@ -38,6 +38,7 @@ class Membership {
     required this.displayName,
     required this.isMinor,
     this.grade,
+    this.accountType = 'full',
   });
 
   final String orgId;
@@ -48,7 +49,14 @@ class Membership {
   final bool isMinor;
   final String? grade;
 
+  /// 'full' (normal login), 'anonymous' (joined with a class code, no login), 'managed' (school-made account).
+  final String accountType;
+
   bool get isActive => status == 'active';
+  bool get isCodeOnly => accountType == 'anonymous';
+
+  /// A shared school PC/tablet set up with a device code: no login, no personal data.
+  bool get isDevice => accountType == 'device';
 
   factory Membership.fromDoc(DocumentSnapshot<Json> doc) {
     final d = doc.data() ?? const {};
@@ -61,6 +69,52 @@ class Membership {
       displayName: _str(d, 'displayName', '(no name)'),
       isMinor: d['isMinor'] == true,
       grade: d['grade'] as String?,
+      accountType: _str(d, 'accountType', 'full'),
+    );
+  }
+}
+
+/// joinCodes/{code}: a class code learners type instead of logging in.
+class JoinCode {
+  JoinCode({
+    required this.code,
+    required this.courseIds,
+    required this.uses,
+    required this.maxUses,
+    required this.active,
+    this.label,
+    this.expiresAt,
+    this.purpose = 'learner',
+  });
+
+  final String code;
+  final List<String> courseIds;
+  final int uses;
+  final int maxUses;
+  final bool active;
+  final String? label;
+  final DateTime? expiresAt;
+
+  /// 'learner' (typed by a learner) or 'device' (sets up a classroom PC/tablet).
+  final String purpose;
+  bool get isDeviceCode => purpose == 'device';
+
+  String get display => '${code.substring(0, 4)}-${code.substring(4)}';
+  bool get isExpired => expiresAt != null && expiresAt!.isBefore(DateTime.now());
+  bool get isUsable => active && !isExpired && uses < maxUses;
+
+  factory JoinCode.fromDoc(DocumentSnapshot<Json> doc) {
+    final d = doc.data() ?? const {};
+    final exp = d['expiresAt'];
+    return JoinCode(
+      code: doc.id,
+      courseIds: (d['courseIds'] as List?)?.whereType<String>().toList() ?? const [],
+      uses: (d['uses'] as num?)?.toInt() ?? 0,
+      maxUses: (d['maxUses'] as num?)?.toInt() ?? 0,
+      active: d['active'] == true,
+      label: d['label'] as String?,
+      expiresAt: exp is Timestamp ? exp.toDate() : null,
+      purpose: _str(d, 'purpose', 'learner'),
     );
   }
 }

@@ -15,7 +15,12 @@ class LearnerHome extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LearnerCourses(orgId: membership.orgId, learnerUid: membership.uid, repo: repo, heading: 'My courses');
+    return LearnerCourses(
+      orgId: membership.orgId,
+      learnerUid: membership.uid,
+      repo: repo,
+      heading: membership.isDevice ? 'Courses on this device' : 'My courses',
+    );
   }
 }
 

@@ -59,6 +59,9 @@ async function seed() {
     await setDoc(doc(db, `orgs/${ORG}/progress/learner1_${LESSON}`), {
       learnerUid: 'learner1', courseId: COURSE, lessonId: LESSON, completed: true,
     });
+    await setDoc(doc(db, 'joinCodes/MATHKZN7'), {
+      orgId: ORG, courseIds: [COURSE], role: 'learner', createdBy: 'teacher1', maxUses: 100, uses: 0, active: true,
+    });
     await setDoc(doc(db, `orgs/${ORG}/guardianLinks/parent1_learner1`), {
       parentUid: 'parent1', learnerUid: 'learner1', learnerDisplayName: 'Learner One', relationship: 'mother',
       consentGiven: true, consentRecordedBy: 'admin1',
@@ -393,5 +396,36 @@ describe('app queries', () => {
   test('learner lists own progress', async () => {
     const db = as('learner1');
     await assertSucceeds(getDocs(query(collection(db, `orgs/${ORG}/progress`), where('learnerUid', '==', 'learner1'))));
+  });
+});
+
+describe('class codes (written only by Cloud Functions)', () => {
+  test('staff of the organisation can read a code', async () => {
+    await assertSucceeds(getDoc(doc(as('teacher1'), 'joinCodes/MATHKZN7')));
+    await assertSucceeds(getDoc(doc(as('admin1'), 'joinCodes/MATHKZN7')));
+  });
+
+  test('learners, parents and outsiders cannot read codes', async () => {
+    await assertFails(getDoc(doc(as('learner1'), 'joinCodes/MATHKZN7')));
+    await assertFails(getDoc(doc(as('parent1'), 'joinCodes/MATHKZN7')));
+    await assertFails(getDoc(doc(as('outsider'), 'joinCodes/MATHKZN7')));
+  });
+
+  test('teacher lists the codes of their organisation', async () => {
+    await assertSucceeds(getDocs(query(collection(as('teacher1'), 'joinCodes'), where('orgId', '==', ORG))));
+    await assertFails(getDocs(query(collection(as('outsider'), 'joinCodes'), where('orgId', '==', ORG))));
+  });
+
+  test('nobody can create or change codes from the app', async () => {
+    await assertFails(setDoc(doc(as('admin1'), 'joinCodes/NEWCDE22'), { orgId: ORG, courseIds: [COURSE] }));
+    await assertFails(updateDoc(doc(as('admin1'), 'joinCodes/MATHKZN7'), { maxUses: 100000 }));
+  });
+
+  test('admin can still edit a member who joined by code', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), `orgs/${ORG}/members/anon1`), {
+      uid: 'anon1', role: 'learner', status: 'active', displayName: 'Lerato', isMinor: true,
+      accountType: 'anonymous', joinedVia: 'joinCode:MATHKZN7',
+    }));
+    await assertSucceeds(updateDoc(doc(as('admin1'), `orgs/${ORG}/members/anon1`), { status: 'suspended' }));
   });
 });

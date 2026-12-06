@@ -4,13 +4,16 @@
   "type": "module",
   "scripts": {
     "test": "firebase emulators:exec --config ../firebase.json --only firestore,storage --project demo-efundasa \"node --test --test-concurrency=1 firestore.rules.test.js\"",
-    "emulators": "firebase emulators:start --config ../firebase.json --only auth,firestore,storage --project demo-efundasa",
+    "test:functions": "npm --prefix ../functions run build && cross-env FUNCTIONS_DISCOVERY_TIMEOUT=60 firebase emulators:exec --config ../firebase.json --only auth,firestore,functions --project demo-efundasa \"node --test --test-concurrency=1 --test-force-exit functions.test.js\"",
+    "test:all": "npm test && node -e \"setTimeout(() => {}, 5000)\" && npm run test:functions",
+    "emulators": "npm --prefix ../functions run build && cross-env FUNCTIONS_DISCOVERY_TIMEOUT=60 firebase emulators:start --config ../firebase.json --only auth,firestore,storage,functions --project demo-efundasa",
     "seed": "node seed-emulator.js"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^4.0.1",
+    "cross-env": "^10.1.0",
     "firebase": "^11.0.0",
     "firebase-admin": "^13.0.0",
-    "firebase-tools": "^14.0.0"
+    "firebase-tools": "^15.38.1"
   }
 }

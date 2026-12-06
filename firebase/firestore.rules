@@ -110,7 +110,8 @@ service cloud.firestore {
       match /members/{memberId} {
         function validMember() {
           let d = request.resource.data;
-          return onlyKeys(['uid', 'role', 'status', 'displayName', 'isMinor', 'grade', 'joinedAt', 'updatedAt'])
+          return onlyKeys(['uid', 'role', 'status', 'displayName', 'isMinor', 'grade', 'joinedAt', 'updatedAt',
+                           'accountType', 'joinedVia'])
             && d.uid == memberId
             && d.role in ['owner', 'admin', 'teacher', 'learner', 'parent']
             && d.status in ['invited', 'active', 'suspended']
@@ -281,6 +282,13 @@ service cloud.firestore {
         allow read: if isAdmin(orgId) || isPlatformAdmin();
         allow write: if false;
       }
+    }
+
+    // ---------- class codes: created and used only through Cloud Functions ----------
+    match /joinCodes/{code} {
+      allow read: if isPlatformAdmin()
+        || (signedIn() && hasRole(resource.data.orgId, ['owner', 'admin', 'teacher']));
+      allow write: if false;
     }
 
     // ---------- "which organisations am I in?" ----------

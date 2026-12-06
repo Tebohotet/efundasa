@@ -103,6 +103,22 @@ await db.doc(`orgs/${ORG}/guardianLinks/${uids.parent}_${uids.learner}`).set({
   consentRecordedAt: now, createdAt: now,
 });
 
+// Class code for no-login learners: MATH-KZN7 opens Mathematics Grade 12.
+await db.doc('joinCodes/MATHKZN7').set({
+  orgId: ORG, courseIds: ['maths12'], role: 'learner', label: 'Grade 12 Maths (demo)', grade: '12',
+  createdBy: uids.teacher, createdAt: now,
+  expiresAt: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000), maxUses: 500, uses: 0, active: true,
+});
+
+// Device setup code: type LABS-PC22 once on a school PC/tablet; it then opens both Grade 12 courses.
+await db.doc('joinCodes/LABSPC22').set({
+  orgId: ORG, courseIds: ['maths12', 'physci12'], role: 'learner', purpose: 'device', label: 'Computer lab (demo)',
+  createdBy: uids.teacher, createdAt: now,
+  expiresAt: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000), maxUses: 100, uses: 0, active: true,
+});
+
 console.log('Seeded demo data. Logins (password Demo-Pass-2026):');
 for (const p of people) console.log(`  ${p.role.padEnd(8)} ${p.email}`);
+console.log('No-login class code: MATH-KZN7 (Mathematics Grade 12)');
+console.log('Classroom device code: LABS-PC22 (both Grade 12 courses)');
 process.exit(0);

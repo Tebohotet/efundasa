@@ -3,8 +3,10 @@ import 'package:flutter/material.dart';
 import '../../data/repository.dart';
 import '../../models/models.dart';
 import '../../widgets/async_views.dart';
+import '../codes/course_codes_sheet.dart';
 
-/// Teacher: the courses assigned to them. Creating and editing courses comes in Step 4.
+/// Teacher: the courses assigned to them, each with its class codes.
+/// Creating and editing courses comes in Step 4.
 class TeacherHome extends StatelessWidget {
   const TeacherHome({super.key, required this.membership, required this.repo});
 
@@ -30,7 +32,17 @@ class TeacherHome extends StatelessWidget {
                 leading: const Icon(Icons.menu_book),
                 title: Text(c.title),
                 subtitle: Text(c.description, maxLines: 2, overflow: TextOverflow.ellipsis),
-                trailing: Chip(label: Text(c.status)),
+                trailing: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Chip(label: Text(c.status)),
+                    IconButton(
+                      tooltip: 'Class codes',
+                      icon: const Icon(Icons.key_rounded),
+                      onPressed: () => showCourseCodes(context, orgId: membership.orgId, course: c, repo: repo),
+                    ),
+                  ],
+                ),
               ),
           ],
         );

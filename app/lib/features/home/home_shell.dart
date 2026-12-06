@@ -3,6 +3,8 @@ import 'package:flutter/material.dart';
 
 import '../../data/repository.dart';
 import '../../models/models.dart';
+import '../../widgets/sign_out.dart';
+import '../join/join_with_code_screen.dart';
 import 'admin_home.dart';
 import 'learner_home.dart';
 import 'parent_home.dart';
@@ -44,13 +46,22 @@ class _HomeShellState extends State<HomeShell> {
             children: [
               Text(snap.data?.name ?? 'eFundaSA'),
               Text(
-                '${m.displayName} · ${Roles.label(m.role)}',
+                m.isDevice ? 'Classroom device · ${m.displayName}' : '${m.displayName} · ${Roles.label(m.role)}',
                 style: Theme.of(context).textTheme.bodySmall,
               ),
             ],
           ),
         ),
-        actions: [
+        // Classroom devices: no sign-out or switching for learners; one teacher button instead.
+        actions: m.isDevice
+            ? [
+                IconButton(
+                  tooltip: 'Teacher options',
+                  icon: const Icon(Icons.admin_panel_settings_outlined),
+                  onPressed: () => _teacherOptions(context),
+                ),
+              ]
+            : [
           IconButton(
             tooltip: 'Switch organisation',
             icon: const Icon(Icons.swap_horiz),
@@ -59,12 +70,76 @@ class _HomeShellState extends State<HomeShell> {
           IconButton(
             tooltip: 'Sign out',
             icon: const Icon(Icons.logout),
-            onPressed: () => FirebaseAuth.instance.signOut(),
+            onPressed: () => confirmSignOut(context),
           ),
         ],
       ),
       body: _bodyFor(m),
     );
+  }
+
+  Future<void> _teacherOptions(BuildContext context) async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const ListTile(
+              title: Text('Teacher options'),
+              subtitle: Text('For the teacher only. Learners do not need anything here.'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.add_circle_outline),
+              title: const Text('Add a course to this device'),
+              subtitle: const Text('Type another class or device code'),
+              onTap: () => Navigator.pop(ctx, 'add'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.link_off),
+              title: const Text('Remove this device from the school'),
+              onTap: () => Navigator.pop(ctx, 'remove'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (!context.mounted || choice == null) return;
+    if (choice == 'add') {
+      await Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const JoinWithCodeScreen()));
+    } else if (choice == 'remove') {
+      await _confirmRemoveDevice(context);
+    }
+  }
+
+  /// Typing REMOVE stops a learner from unlinking the device by tapping around.
+  Future<void> _confirmRemoveDevice(BuildContext context) async {
+    final controller = TextEditingController();
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setState) => AlertDialog(
+          title: const Text('Remove this device?'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('The device will need a device code again to show the courses. Type REMOVE to confirm.'),
+              TextField(controller: controller, autofocus: true, onChanged: (_) => setState(() {})),
+            ],
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel')),
+            FilledButton(
+              onPressed: controller.text.trim().toUpperCase() == 'REMOVE' ? () => Navigator.pop(ctx, true) : null,
+              child: const Text('Remove'),
+            ),
+          ],
+        ),
+      ),
+    );
+    controller.dispose();
+    if (ok == true) await FirebaseAuth.instance.signOut();
   }
 
   Widget _bodyFor(Membership m) {

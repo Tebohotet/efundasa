@@ -12,7 +12,10 @@ One codebase for Android, iOS, web, Windows, macOS and Linux.
   - **Parent:** linked children, each with their courses and progress.
 - Offline cache switched on: screens already opened keep working without data.
 
-Not yet: adding people, creating courses, opening lessons. Those are Steps 3–5 (see `../docs/roadmap.md`).
+- **Class codes (Step 3a):** "I have a class code" on the login screen lets learners in with no email or password.
+  Teachers and admins tap the key icon on a course to create, copy or switch off codes.
+
+Not yet: invites, Google/Microsoft sign-in, creating courses, opening lessons (Steps 3b–5, see `../docs/roadmap.md`).
 
 ## Folder layout
 ```
@@ -89,3 +92,34 @@ flutterfire configure --project=efundasa-dev
 flutter run -d chrome
 ```
 This replaces `lib/firebase_options.dart`. Real accounts must be created by an admin (Step 3), or for now in the Firebase console, plus a matching `orgs/{orgId}/members/{uid}` document.
+
+## Step 3a: try class codes
+
+One-time:
+```powershell
+cd C:\eFundaSA\efundasa\app
+flutter pub add cloud_functions
+cd ..\firebase\functions
+npm install
+```
+
+Then the usual three terminals (`npm run emulators` now also builds and starts the functions):
+1. `cd firebase\tests` → `npm run emulators`
+2. `cd firebase\tests` → `npm run seed`
+3. `cd app` → `flutter run -d chrome --dart-define=USE_EMULATORS=true`
+
+Checks:
+| Do this | Expect |
+|---|---|
+| Login screen → **I have a class or device code** → `MATH-KZN7`, name "Sipho" | Straight into Sunrise Academy as a learner, Mathematics Grade 12 listed |
+| Sign out as Sipho | Warning that you will need the code again |
+| Try code `MATH-KZN8` | "That class code does not exist" |
+| Log in as teacher@demo.test → key icon on Physical Sciences → **New code** | A new code appears; copy the message |
+| Use that new code in a private/incognito window | Learner sees Physical Sciences |
+| Teacher → switch the code off → try it again | "This class code has been switched off" |
+| Log in as admin@demo.test → People | Sipho listed under Learners with "Joined with class code" |
+| In a new incognito window: **I have a class or device code** → `LABS-PC22`, name "Lab PC 1" | "Courses on this device" with both Grade 12 courses; no sign-out button, only a teacher-options icon |
+| Close and reopen that window's tab | Opens straight to the courses again (no login) |
+| Teacher options → Remove this device → type REMOVE | Back to the login screen |
+| Admin → People | "Classroom devices" section lists Lab PC 1 |
+| Teacher → key icon → New code → **School devices** | Device setup code created, shown with a devices icon |

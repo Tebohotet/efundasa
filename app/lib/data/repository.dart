@@ -84,4 +84,15 @@ class Repository {
         .snapshots()
         .map((s) => s.docs.map(GuardianLink.fromDoc).toList());
   }
+
+  /// Class codes for one course (staff only). Newest first is not guaranteed; sorted in the app.
+  Stream<List<JoinCode>> watchJoinCodes(String orgId, String courseId) {
+    return _db
+        .collection('joinCodes')
+        .where('orgId', isEqualTo: orgId)
+        .where('courseIds', arrayContains: courseId)
+        .snapshots()
+        .map((s) => s.docs.map(JoinCode.fromDoc).toList()
+          ..sort((a, b) => (b.expiresAt ?? DateTime(0)).compareTo(a.expiresAt ?? DateTime(0))));
+  }
 }

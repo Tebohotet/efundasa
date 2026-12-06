@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../data/repository.dart';
 import '../../models/models.dart';
 import '../../widgets/async_views.dart';
+import '../codes/course_codes_sheet.dart';
 
 /// Owner/admin: everyone in the organisation and all courses.
 /// Adding people, enrolling and linking parents come in Step 3.
@@ -31,7 +32,13 @@ class AdminHome extends StatelessWidget {
                   stream: repo.watchAllCourses(orgId),
                   builder: (context, courses) => courses.isEmpty
                       ? const EmptyMessage(icon: Icons.menu_book, text: 'No courses yet.')
-                      : ListView(children: [for (final c in courses) _CourseTile(course: c)]),
+                      : ListView(children: [
+                          for (final c in courses)
+                            _CourseTile(
+                              course: c,
+                              onCodes: () => showCourseCodes(context, orgId: orgId, course: c, repo: repo),
+                            ),
+                        ]),
                 ),
               ],
             ),
@@ -54,31 +61,44 @@ class _PeopleList extends StatelessWidget {
     if (members.isEmpty) {
       return const EmptyMessage(icon: Icons.people_outline, text: 'No people yet.');
     }
+    final people = members.where((m) => !m.isDevice).toList();
+    final devices = members.where((m) => m.isDevice).toList();
     return ListView(
       children: [
         for (final role in _order)
-          if (members.any((m) => m.role == role)) ...[
-            SectionTitle('${Roles.label(role)}s (${members.where((m) => m.role == role).length})'),
-            for (final m in members.where((m) => m.role == role))
+          if (people.any((m) => m.role == role)) ...[
+            SectionTitle('${Roles.label(role)}s (${people.where((m) => m.role == role).length})'),
+            for (final m in people.where((m) => m.role == role))
               ListTile(
                 leading: CircleAvatar(child: Text(m.displayName.isEmpty ? '?' : m.displayName[0].toUpperCase())),
                 title: Text(m.displayName),
                 subtitle: Text([
                   if (m.grade != null) 'Grade ${m.grade}',
                   if (m.isMinor) 'Minor',
+                  if (m.isCodeOnly) 'Joined with class code',
                   if (!m.isActive) m.status,
                 ].join(' · ')),
               ),
           ],
+        if (devices.isNotEmpty) ...[
+          SectionTitle('Classroom devices (${devices.length})'),
+          for (final d in devices)
+            ListTile(
+              leading: const CircleAvatar(child: Icon(Icons.devices_rounded)),
+              title: Text(d.displayName),
+              subtitle: Text(d.isActive ? 'No login · shared by the class' : d.status),
+            ),
+        ],
       ],
     );
   }
 }
 
 class _CourseTile extends StatelessWidget {
-  const _CourseTile({required this.course});
+  const _CourseTile({required this.course, required this.onCodes});
 
   final Course course;
+  final VoidCallback onCodes;
 
   @override
   Widget build(BuildContext context) {
@@ -89,7 +109,13 @@ class _CourseTile extends StatelessWidget {
         if (course.capsSubject != null) course.capsSubject!,
         if (course.capsGrade != null) 'Grade ${course.capsGrade}',
       ].join(' · ')),
-      trailing: Chip(label: Text(course.status)),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Chip(label: Text(course.status)),
+          IconButton(tooltip: 'Class codes', icon: const Icon(Icons.key_rounded), onPressed: onCodes),
+        ],
+      ),
     );
   }
 }

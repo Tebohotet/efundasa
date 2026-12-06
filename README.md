@@ -21,7 +21,8 @@ efundasa/
     firestore.rules         Firestore security rules (the real security boundary)
     firestore.indexes.json  composite indexes
     storage.rules           Cloud Storage security rules
-    tests/                  automated tests for the security rules (run against the emulator)
+    functions/              Cloud Functions (TypeScript): server code that must be trusted
+    tests/                  rules tests, functions tests, demo data (all run against the emulators)
   app/                      Flutter app (see app/README.md)
 ```
 
@@ -56,15 +57,20 @@ firebase login
 4. Build > Storage > Get started, same region if offered.
 5. Upgrade both to the **Blaze** plan (needed later for Cloud Functions). Set a **budget alert** under Billing straight away.
 
-### Run the rules tests locally
+### Run the tests locally
 
 ```powershell
-cd firebase\tests
-npm install
-npm test
+cd firebase\functions
+npm install            # once
+npm test               # unit tests for server code
+
+cd ..\tests
+npm install            # once
+npm test               # security rules (Firestore + Storage emulators)
+npm run test:functions # Cloud Functions called like the app calls them
 ```
 
-`npm test` starts the Firestore and Storage emulators, runs every test, and stops them. All tests must pass before rules are deployed.
+Every test must pass before anything is deployed.
 
 ### Deploy rules (dev first, always)
 
@@ -80,3 +86,9 @@ The first Storage deploy asks permission for Storage rules to read Firestore (cr
 - Never commit secrets: service-account JSON, `.env`, keystores, `key.properties`. `.gitignore` blocks the common ones; still check `git status` before every commit.
 - Security changes need a test first.
 - Every decision that is hard to undo goes into `docs/decisions.md`.
+
+## Step 3a status: class codes (no-login learners)
+- [x] Cloud Functions project (`firebase/functions`): createJoinCode, revokeJoinCode, joinWithCode
+- [x] Rules + tests for class codes; 16 function tests, 6 unit tests
+- [x] App: "I have a class code", class-code panel for teachers/admins
+- [ ] Verified on your machine

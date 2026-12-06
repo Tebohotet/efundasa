@@ -9,4 +9,7 @@ class Env {
 
   /// Demo project id used by the emulators (must match firebase/tests/package.json).
   static const String emulatorProjectId = 'demo-efundasa';
+
+  /// Region of the Cloud Functions (must match firebase/functions/src/config.ts).
+  static const String functionsRegion = 'africa-south1';
 }

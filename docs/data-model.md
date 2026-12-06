@@ -43,6 +43,8 @@ Created only by platform staff (later by a Cloud Function on sign-up/payment). A
 | displayName | string | shown inside this organisation |
 | isMinor | bool | learner under 18; needs a guardian link with consent before being made active |
 | grade | string? | e.g. `12` (learners) |
+| accountType | string? | `full` (normal login), `anonymous` (joined with a learner class code), `device` (shared classroom PC/tablet, no personal data), `managed` (later: school-made student-number account) |
+| joinedVia | string? | e.g. `joinCode:MATHKZN7` |
 | joinedAt, updatedAt | timestamp | |
 
 - Read: the member themself, admins, teachers.
@@ -124,6 +126,20 @@ The document ID is fixed (`courseId_learnerUid`) so rules can check enrolment wi
 
 - Read: admins, that parent, that learner.
 - Write: admins only.
+
+### Top-level `joinCodes/{CODE}` (class and device codes)
+| Field | Type | Notes |
+|---|---|---|
+| orgId | string | |
+| courseIds | list | courses the code opens |
+| purpose | string | `learner` or `device` |
+| label | string? | e.g. "Grade 12 A", "Computer lab" |
+| createdBy | uid | |
+| expiresAt | timestamp | |
+| maxUses, uses | number | |
+| active | bool | false once switched off |
+
+Created and changed only by Cloud Functions. Readable by owners, admins and teachers of that organisation.
 
 ### `auditLog/{id}`
 Written only by Cloud Functions (server). Admins can read. Clients can never write.

@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../../config/env.dart';
+import '../join/join_with_code_screen.dart';
 
 /// Email + password sign-in. There is no public sign-up: organisations add their people.
 class LoginScreen extends StatefulWidget {
@@ -119,6 +120,20 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   TextButton(onPressed: _busy ? null : _resetPassword, child: const Text('Forgot password')),
                   const SizedBox(height: 8),
+                  Row(children: [
+                    const Expanded(child: Divider()),
+                    Padding(padding: const EdgeInsets.symmetric(horizontal: 12), child: Text('or', style: theme.textTheme.bodySmall)),
+                    const Expanded(child: Divider()),
+                  ]),
+                  const SizedBox(height: 8),
+                  OutlinedButton.icon(
+                    icon: const Icon(Icons.key_rounded),
+                    label: const Text('I have a class or device code'),
+                    onPressed: _busy
+                        ? null
+                        : () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const JoinWithCodeScreen())),
+                  ),
+                  const SizedBox(height: 8),
                   Text(
                     'No account? Your school or organisation creates it for you.',
                     textAlign: TextAlign.center,
@@ -133,7 +148,8 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: Text(
                           'EMULATOR MODE (demo data)\n'
                           'admin@demo.test · teacher@demo.test · learner@demo.test · parent@demo.test\n'
-                          'Password: Demo-Pass-2026',
+                          'Password: Demo-Pass-2026\n'
+                          'Learner class code: MATH-KZN7 · Classroom device code: LABS-PC22',
                         ),
                       ),
                     ),

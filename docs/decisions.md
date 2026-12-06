@@ -90,3 +90,32 @@ Public schools use the DBE's SA-SAMS (being modernised as a cloud system in 2026
 ## D15. No state-management package yet (2026-12-04)
 
 The Step 2 app uses plain Flutter (StreamBuilder, setState) and three Firebase packages only. Fewer dependencies, fewer version problems. Revisit (e.g. Riverpod) if screens start sharing a lot of state.
+
+## D16. Identity is separate from membership; each organisation chooses its sign-in methods (2026-12-06)
+
+**Decision:** How someone signs in (identity) is kept apart from which organisations they belong to (membership). Organisations admit people through **class codes** and, next, **invites** matched on verified email, phone or an invite code. Sign-in methods are switched on per organisation (`orgs/{orgId}.settings.auth`, Step 3b).
+**Planned methods:** email + password, email link, Google (incl. Workspace domains), Microsoft (Microsoft 365 / Entra ID, so Teams users sign in with work accounts), Facebook, phone (SMS), student number + password (managed accounts, server-created), class code (no login). On-premises AD (SAML/ADFS) needs Google Identity Platform (paid); added per customer when needed.
+**Why:** Schools, churches and businesses each already have their own accounts. The LMS must fit what they use, not force a new login.
+**Rule:** Code for a method is written and tested in the emulator first; it is switched on in production only when a customer needs it (and its cost is accepted).
+
+## D17. No-login learners use class codes with anonymous Firebase sessions (2026-12-06)
+
+**Decision:** A teacher or admin creates a class code (8 characters, `XXXX-XXXX`, no O/0/I/1) for one or more courses. A learner enters it once; the device gets an anonymous Firebase session, and the `joinWithCode` function makes them a learner and enrols them.
+**Why:** The pilot school's learners struggled with logins and should just see the course. Anonymous sessions keep security rules, progress and offline mode working, with no personal data collected (first name optional).
+**Limits accepted:** the session lives on one device. Clearing the app or signing out loses it; the learner uses the code again (new, empty progress). Later: let a learner link the session to an email/Google/phone to keep it across devices.
+**Safety:** codes expire (1 day to 1 year), have a use limit, can be switched off, and every create/join/revoke is in the audit log. Only staff can see codes; only Cloud Functions can create or change them.
+**POPIA:** with no personal data, risk is low; the school remains responsible for which learners it gives codes to. To be confirmed by a privacy lawyer.
+
+## D18. Server code: Cloud Functions (TypeScript, 2nd gen) in `africa-south1` (2026-12-06)
+
+**Decision:** `firebase/functions`, one folder per feature (`src/joinCodes`, later `src/invites`, `src/managedAccounts`, `src/whatsapp`, `src/payments`, `src/teams`), shared checks in `src/lib` (auth, roles, input validation, audit). Region `africa-south1`, max 10 instances for now.
+**Why:** Anything that must be trusted (creating accounts, giving access, payments) runs on the server. A fixed structure makes add-ons easy and keeps each one tested.
+**Tests:** unit tests in `functions/src/**/*.test.ts`; integration tests calling the real functions in the emulator in `firebase/tests/functions.test.js`.
+**Cost:** functions need the Blaze plan to deploy; they run free in the emulator.
+
+## D19. Classroom device mode: school PCs/tablets with no login at all (2026-12-06)
+
+**Decision:** A class code has a purpose: `learner` (a learner types it on their own device) or `device` (a teacher types it once on a school PC/tablet). A device joins as a learner-role member with `accountType: 'device'`, no personal data, and opens straight to its courses every time it starts. There is no sign-out for learners; a "Teacher options" button lets the teacher add courses (another code) or remove the device (type REMOVE).
+**Why:** The pilot school's learners use shared school computers and tablets; the teacher teaches the class on them without anyone logging in.
+**What this means:** progress on a device belongs to the device, not to a child, so parent views and per-child reports do not apply to device-only learners. Per-child tracking needs learner codes or real accounts.
+**Rules:** device codes only work on a device where nobody is signed in (so a teacher cannot accidentally turn their own account into a device).

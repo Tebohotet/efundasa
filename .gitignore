@@ -12,6 +12,7 @@ service-account*.json
 
 # Node
 node_modules/
+firebase/functions/lib/
 npm-debug.log*
 
 # Firebase
