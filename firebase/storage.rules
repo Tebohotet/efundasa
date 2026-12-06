@@ -1,0 +1,67 @@
+rules_version = '2';
+
+// eFundaSA Cloud Storage rules. Membership and enrolment are checked in Firestore
+// (cross-service rules; allow the permission prompt on first deploy).
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    function signedIn() { return request.auth != null; }
+
+    function fsMember(orgId) {
+      return firestore.get(/databases/(default)/documents/orgs/$(orgId)/members/$(request.auth.uid));
+    }
+
+    function hasRole(orgId, roles) {
+      return signedIn()
+        && fsMember(orgId) != null
+        && fsMember(orgId).data.status == 'active'
+        && fsMember(orgId).data.role in roles;
+    }
+
+    function course(orgId, courseId) {
+      return firestore.get(/databases/(default)/documents/orgs/$(orgId)/courses/$(courseId));
+    }
+
+    function isCourseEditor(orgId, courseId) {
+      return hasRole(orgId, ['owner', 'admin'])
+        || (hasRole(orgId, ['teacher'])
+            && course(orgId, courseId) != null
+            && request.auth.uid in course(orgId, courseId).data.teacherIds);
+    }
+
+    function isEnrolledLearner(orgId, courseId) {
+      return hasRole(orgId, ['learner'])
+        && course(orgId, courseId) != null
+        && course(orgId, courseId).data.status == 'published'
+        && firestore.exists(/databases/(default)/documents/orgs/$(orgId)/enrollments/$(courseId + '_' + request.auth.uid));
+    }
+
+    function allowedContent() {
+      let t = request.resource.contentType;
+      let size = request.resource.size;
+      return (t.matches('video/.*') && size < 500 * 1024 * 1024)
+        || ((t == 'application/pdf' || t.matches('image/.*') || t.matches('audio/.*'))
+            && size < 50 * 1024 * 1024);
+    }
+
+    // Course files
+    match /orgs/{orgId}/courses/{courseId}/{fileName} {
+      allow read: if hasRole(orgId, ['owner', 'admin', 'teacher'])
+        || isEnrolledLearner(orgId, courseId);
+      allow create, update: if isCourseEditor(orgId, courseId) && allowedContent();
+      allow delete: if isCourseEditor(orgId, courseId);
+    }
+
+    // Organisation branding (logo)
+    match /orgs/{orgId}/branding/{fileName} {
+      allow read: if hasRole(orgId, ['owner', 'admin', 'teacher', 'learner', 'parent']);
+      allow create, update: if hasRole(orgId, ['owner', 'admin'])
+        && request.resource.contentType.matches('image/.*')
+        && request.resource.size < 2 * 1024 * 1024;
+      allow delete: if hasRole(orgId, ['owner', 'admin']);
+    }
+
+    // Everything else denied.
+  }
+}

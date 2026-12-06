@@ -1,0 +1,16 @@
+{
+  "name": "efundasa-rules-tests",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "firebase emulators:exec --config ../firebase.json --only firestore,storage --project demo-efundasa \"node --test --test-concurrency=1 firestore.rules.test.js\"",
+    "emulators": "firebase emulators:start --config ../firebase.json --only auth,firestore,storage --project demo-efundasa",
+    "seed": "node seed-emulator.js"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^4.0.1",
+    "firebase": "^11.0.0",
+    "firebase-admin": "^13.0.0",
+    "firebase-tools": "^14.0.0"
+  }
+}

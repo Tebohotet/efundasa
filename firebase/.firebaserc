@@ -1,0 +1,7 @@
+{
+  "projects": {
+    "default": "efundasa-dev",
+    "dev": "efundasa-dev",
+    "prod": "efundasa-prod"
+  }
+}

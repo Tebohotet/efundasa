@@ -1,0 +1,91 @@
+# eFundaSA app (Flutter)
+
+One codebase for Android, iOS, web, Windows, macOS and Linux.
+
+## What Step 2 does
+- Sign in with email and password (no public sign-up; "Forgot password" sends a reset email).
+- Lists the organisations you belong to; goes straight in if there is only one.
+- A home screen per role:
+  - **Owner/Admin:** People (grouped by role) and Courses.
+  - **Teacher:** courses assigned to them.
+  - **Learner:** enrolled courses with lessons completed.
+  - **Parent:** linked children, each with their courses and progress.
+- Offline cache switched on: screens already opened keep working without data.
+
+Not yet: adding people, creating courses, opening lessons. Those are Steps 3–5 (see `../docs/roadmap.md`).
+
+## Folder layout
+```
+lib/
+  main.dart                     starts Firebase, then the app
+  app.dart                      theme (brand blue #0098D1)
+  config/env.dart               USE_EMULATORS switch
+  firebase_options.dart         PLACEHOLDER until `flutterfire configure`
+  services/firebase_bootstrap.dart
+  models/models.dart            Membership, Org, Course, Enrollment, Progress, GuardianLink
+  data/repository.dart          every Firestore query (each has a rules test)
+  widgets/async_views.dart      loading / error / empty helpers
+  features/auth/                AuthGate, LoginScreen
+  features/orgs/                SignedInRoot, OrgPickerScreen
+  features/home/                HomeShell + one home per role
+test/roles_test.dart
+setup.ps1                       one-time setup
+```
+
+## First run (morning checklist)
+
+**1. Rules tests still pass** (the rules changed slightly for the app):
+```powershell
+cd C:\eFundaSA\efundasa\firebase\tests
+npm install
+npm test
+```
+Expect 54 passing. If you get "port taken", a previous emulator is still running: close that terminal or end the `java` process.
+
+**2. Set up the app** (once):
+```powershell
+cd C:\eFundaSA\efundasa\app
+powershell -ExecutionPolicy Bypass -File .\setup.ps1
+```
+`flutter analyze` at the end must say "No issues found". I could not compile this in my workspace, so if it reports errors, send me the output.
+
+**3. Start the emulators and load demo data** (terminal 1, leave it running):
+```powershell
+cd C:\eFundaSA\efundasa\firebase\tests
+npm run emulators
+```
+Terminal 2:
+```powershell
+cd C:\eFundaSA\efundasa\firebase\tests
+npm run seed
+```
+Emulator UI (see the data): http://127.0.0.1:4000
+
+**4. Run the app against the emulators** (terminal 3). Chrome is the easiest first test:
+```powershell
+cd C:\eFundaSA\efundasa\app
+flutter run -d chrome --dart-define=USE_EMULATORS=true
+```
+Also try `-d windows`. Sign in with each demo account (password `Demo-Pass-2026`):
+
+| Login | You should see |
+|---|---|
+| admin@demo.test | People tab: 1 owner, 1 admin, 1 teacher, 2 learners, 1 parent. Courses tab: 2 published courses |
+| teacher@demo.test | 2 courses (Maths, Physical Sciences) |
+| learner@demo.test (Thabo) | 2 courses; Maths shows 1 lesson completed |
+| learner2@demo.test (Lerato) | Maths only |
+| parent@demo.test (Mrs Mokoena) | Thabo only (not Lerato), with his 2 courses |
+
+Re-running `npm run seed` is safe. Emulator data disappears when you stop the emulators.
+
+### Android emulator note
+The Android emulator reaches your PC at `10.0.2.2` (handled in code), but Android blocks plain HTTP by default, which the Auth emulator uses. For a debug build, add `android:usesCleartextTraffic="true"` to the `<application>` tag in `android/app/src/debug/AndroidManifest.xml` (debug only, never release). If the Android build complains about `minSdk`, set `minSdk = 23` in `android/app/build.gradle(.kts)`.
+
+## Later: connect to the real dev project
+After creating `efundasa-dev` in the Firebase console:
+```powershell
+dart pub global activate flutterfire_cli
+flutterfire configure --project=efundasa-dev
+flutter run -d chrome
+```
+This replaces `lib/firebase_options.dart`. Real accounts must be created by an admin (Step 3), or for now in the Firebase console, plus a matching `orgs/{orgId}/members/{uid}` document.

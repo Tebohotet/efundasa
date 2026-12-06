@@ -1,0 +1,82 @@
+# eFundaSA
+
+A plug-and-play learning platform for South African schools, churches, businesses and tutors.
+Many organisations share one deployment. Each organisation keeps its own content, people and progress apart from every other organisation.
+
+Owner: Teboho Teisi
+
+## Repository layout
+
+```
+efundasa/
+  README.md                 this file
+  docs/
+    decisions.md            every architecture decision, with the reason (read this first)
+    data-model.md           Firestore collections, fields and who may read/write them
+    roadmap.md              what is in each phase, and what is deliberately left out
+    security-and-popia.md   security rules of thumb and POPIA notes
+  firebase/
+    firebase.json           Firebase config (rules, indexes, emulators)
+    .firebaserc             project aliases (dev / prod)
+    firestore.rules         Firestore security rules (the real security boundary)
+    firestore.indexes.json  composite indexes
+    storage.rules           Cloud Storage security rules
+    tests/                  automated tests for the security rules (run against the emulator)
+  app/                      Flutter app (see app/README.md)
+```
+
+## Step 1 status: foundation
+
+- [x] Decisions recorded (`docs/decisions.md`)
+- [x] Data model (`docs/data-model.md`)
+- [x] Firestore and Storage security rules
+- [x] Rules tests (45/45 passing on 2026-12-04; 54 after Step 2 changes)
+- [ ] Firebase projects created (you do this, see below)
+
+## Step 2 status: app skeleton
+- [x] Flutter code: login, organisation picker, home per role (`app/`)
+- [x] Demo data for the emulators (`firebase/tests/seed-emulator.js`)
+- [ ] Verified on your machine: follow the checklist in `app/README.md`
+
+## One-time setup on your machine
+
+You need: Node.js 20+, Java 17+ (for the emulators), Flutter (stable), Git.
+
+```powershell
+npm install -g firebase-tools
+firebase login
+```
+
+### Create the two Firebase projects (in the Firebase console)
+
+1. `efundasa-dev` and `efundasa-prod` (if the IDs are taken, Firebase adds a suffix; update `firebase/.firebaserc`).
+2. In each: Build > Firestore Database > Create database > **Production mode** > location **`africa-south1` (Johannesburg)**.
+   The location can never be changed after this, so double-check it.
+3. Build > Authentication > enable **Email/Password**.
+4. Build > Storage > Get started, same region if offered.
+5. Upgrade both to the **Blaze** plan (needed later for Cloud Functions). Set a **budget alert** under Billing straight away.
+
+### Run the rules tests locally
+
+```powershell
+cd firebase\tests
+npm install
+npm test
+```
+
+`npm test` starts the Firestore and Storage emulators, runs every test, and stops them. All tests must pass before rules are deployed.
+
+### Deploy rules (dev first, always)
+
+```powershell
+cd firebase
+firebase deploy --only firestore:rules,firestore:indexes,storage --project dev
+```
+
+The first Storage deploy asks permission for Storage rules to read Firestore (cross-service rules). Say yes: the Storage rules use it to check membership and enrolment.
+
+## Rules for this repo
+
+- Never commit secrets: service-account JSON, `.env`, keystores, `key.properties`. `.gitignore` blocks the common ones; still check `git status` before every commit.
+- Security changes need a test first.
+- Every decision that is hard to undo goes into `docs/decisions.md`.

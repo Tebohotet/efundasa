@@ -1,0 +1,295 @@
+rules_version = '2';
+
+// eFundaSA Firestore security rules.
+// These rules ARE the security boundary. See docs/data-model.md.
+// Every change needs a test in firebase/tests.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function uid() {
+      return request.auth.uid;
+    }
+
+    // Platform staff: custom claim set only via the Admin SDK.
+    function isPlatformAdmin() {
+      return signedIn() && request.auth.token.get('platformAdmin', false) == true;
+    }
+
+    function memberPath(orgId, userId) {
+      return /databases/$(database)/documents/orgs/$(orgId)/members/$(userId);
+    }
+
+    function myMembership(orgId) {
+      return get(memberPath(orgId, uid())).data;
+    }
+
+    function isActiveMember(orgId) {
+      return signedIn()
+        && exists(memberPath(orgId, uid()))
+        && myMembership(orgId).status == 'active';
+    }
+
+    function hasRole(orgId, roles) {
+      return isActiveMember(orgId) && myMembership(orgId).role in roles;
+    }
+
+    function isOwner(orgId)   { return hasRole(orgId, ['owner']); }
+    function isAdmin(orgId)   { return hasRole(orgId, ['owner', 'admin']); }
+    function isStaff(orgId)   { return hasRole(orgId, ['owner', 'admin', 'teacher']); }
+    function isLearner(orgId) { return hasRole(orgId, ['learner']); }
+    function isParent(orgId)  { return hasRole(orgId, ['parent']); }
+
+    function coursePath(orgId, courseId) {
+      return /databases/$(database)/documents/orgs/$(orgId)/courses/$(courseId);
+    }
+
+    function courseData(orgId, courseId) {
+      return get(coursePath(orgId, courseId)).data;
+    }
+
+    function isCourseTeacher(orgId, courseId) {
+      return hasRole(orgId, ['teacher'])
+        && exists(coursePath(orgId, courseId))
+        && uid() in courseData(orgId, courseId).teacherIds;
+    }
+
+    function canEditCourse(orgId, courseId) {
+      return isAdmin(orgId) || isCourseTeacher(orgId, courseId);
+    }
+
+    function isEnrolled(orgId, courseId, learnerUid) {
+      return exists(/databases/$(database)/documents/orgs/$(orgId)/enrollments/$(courseId + '_' + learnerUid));
+    }
+
+    function isLinkedParent(orgId, learnerUid) {
+      return isParent(orgId)
+        && exists(/databases/$(database)/documents/orgs/$(orgId)/guardianLinks/$(uid() + '_' + learnerUid));
+    }
+
+    function isString(v, minLen, maxLen) {
+      return v is string && v.size() >= minLen && v.size() <= maxLen;
+    }
+
+    function onlyKeys(allowed) {
+      return request.resource.data.keys().hasOnly(allowed);
+    }
+
+    function unchanged(field) {
+      return request.resource.data[field] == resource.data[field];
+    }
+
+    // ---------- users ----------
+
+    match /users/{userId} {
+      allow read: if signedIn() && (uid() == userId || isPlatformAdmin());
+      allow create, update: if signedIn() && uid() == userId
+        && onlyKeys(['displayName', 'email', 'photoUrl', 'createdAt', 'updatedAt'])
+        && isString(request.resource.data.displayName, 1, 100);
+      allow delete: if false; // account deletion goes through a Cloud Function (later)
+    }
+
+    // ---------- organisations ----------
+
+    match /orgs/{orgId} {
+      allow read: if isActiveMember(orgId) || isPlatformAdmin();
+      allow create, delete: if isPlatformAdmin();
+      allow update: if isPlatformAdmin()
+        || (isAdmin(orgId)
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['name', 'branding', 'settings', 'updatedAt'])
+            && isString(request.resource.data.name, 1, 200));
+
+      // ----- members -----
+      match /members/{memberId} {
+        function validMember() {
+          let d = request.resource.data;
+          return onlyKeys(['uid', 'role', 'status', 'displayName', 'isMinor', 'grade', 'joinedAt', 'updatedAt'])
+            && d.uid == memberId
+            && d.role in ['owner', 'admin', 'teacher', 'learner', 'parent']
+            && d.status in ['invited', 'active', 'suspended']
+            && isString(d.displayName, 1, 100)
+            && d.isMinor is bool;
+        }
+
+        // Owner/admin records may only be touched by an owner.
+        function touchesPrivileged() {
+          return request.resource.data.role in ['owner', 'admin']
+            || (resource != null && resource.data.role in ['owner', 'admin']);
+        }
+
+        allow read: if isPlatformAdmin()
+          || (signedIn() && uid() == memberId)
+          || isStaff(orgId);
+
+        allow create, update: if isPlatformAdmin()
+          || (isAdmin(orgId)
+              && uid() != memberId            // nobody edits their own membership
+              && validMember()
+              && (!touchesPrivileged() || isOwner(orgId)));
+
+        allow delete: if isPlatformAdmin()
+          || (isAdmin(orgId)
+              && uid() != memberId
+              && (!(resource.data.role in ['owner', 'admin']) || isOwner(orgId)));
+      }
+
+      // ----- courses -----
+      match /courses/{courseId} {
+        function validCourse() {
+          let d = request.resource.data;
+          return onlyKeys(['title', 'description', 'status', 'teacherIds', 'createdBy', 'caps', 'price', 'createdAt', 'updatedAt'])
+            && isString(d.title, 1, 200)
+            && (!('description' in d) || isString(d.description, 0, 5000))
+            && d.status in ['draft', 'published', 'archived']
+            && d.teacherIds is list
+            && d.teacherIds.size() <= 20
+            && d.createdBy is string
+            && (!('caps' in d) || d.caps is map)
+            && (!('price' in d) || d.price is map);
+        }
+
+        allow read: if isPlatformAdmin()
+          || isStaff(orgId)
+          || (resource.data.status == 'published'
+              && ((isLearner(orgId) && isEnrolled(orgId, courseId, uid()))
+                  || isParent(orgId)));
+
+        allow create: if validCourse()
+          && (isAdmin(orgId)
+              || (hasRole(orgId, ['teacher'])
+                  && request.resource.data.createdBy == uid()
+                  && uid() in request.resource.data.teacherIds));
+
+        allow update: if validCourse()
+          && unchanged('createdBy')
+          && (isAdmin(orgId)
+              || (hasRole(orgId, ['teacher'])
+                  && uid() in resource.data.teacherIds
+                  && uid() in request.resource.data.teacherIds));
+
+        allow delete: if isAdmin(orgId);
+
+        // ----- lessons -----
+        match /lessons/{lessonId} {
+          function validLesson() {
+            let d = request.resource.data;
+            return onlyKeys(['title', 'order', 'type', 'body', 'storagePath', 'externalUrl',
+                             'meetingUrl', 'startsAt', 'downloadable', 'status', 'createdAt', 'updatedAt'])
+              && isString(d.title, 1, 200)
+              && d.order is number
+              && d.type in ['text', 'pdf', 'video', 'link', 'live']
+              && (!('body' in d) || isString(d.body, 0, 100000))
+              && (!('storagePath' in d)
+                  || (d.storagePath is string
+                      && d.storagePath.matches('orgs/' + orgId + '/courses/' + courseId + '/.+')))
+              && d.downloadable is bool
+              && d.status in ['draft', 'published'];
+          }
+
+          allow read: if isPlatformAdmin()
+            || isStaff(orgId)
+            || (isLearner(orgId)
+                && resource.data.status == 'published'
+                && courseData(orgId, courseId).status == 'published'
+                && isEnrolled(orgId, courseId, uid()));
+
+          allow create, update: if canEditCourse(orgId, courseId) && validLesson();
+          allow delete: if canEditCourse(orgId, courseId);
+        }
+      }
+
+      // ----- enrolments: id = courseId_learnerUid -----
+      match /enrollments/{enrollmentId} {
+        function validEnrollment() {
+          let d = request.resource.data;
+          return onlyKeys(['courseId', 'learnerUid', 'enrolledBy', 'enrolledAt'])
+            && enrollmentId == d.courseId + '_' + d.learnerUid
+            && d.enrolledBy == uid()
+            && exists(coursePath(orgId, d.courseId))
+            && exists(memberPath(orgId, d.learnerUid))
+            && get(memberPath(orgId, d.learnerUid)).data.role == 'learner';
+        }
+
+        allow read: if isPlatformAdmin()
+          || isStaff(orgId)
+          || (isLearner(orgId) && resource.data.learnerUid == uid())
+          || isLinkedParent(orgId, resource.data.learnerUid);
+
+        allow create: if validEnrollment()
+          && canEditCourse(orgId, request.resource.data.courseId);
+        allow update: if false; // delete and re-create instead
+        allow delete: if canEditCourse(orgId, resource.data.courseId);
+      }
+
+      // ----- progress: id = learnerUid_lessonId, written by the learner only -----
+      match /progress/{progressId} {
+        function validProgress() {
+          let d = request.resource.data;
+          return onlyKeys(['learnerUid', 'courseId', 'lessonId', 'completed', 'completedAt', 'updatedAt'])
+            && d.learnerUid == uid()
+            && progressId == d.learnerUid + '_' + d.lessonId
+            && d.completed is bool
+            && d.courseId is string
+            && isEnrolled(orgId, d.courseId, uid());
+        }
+
+        allow read: if isPlatformAdmin()
+          || isStaff(orgId)
+          || (isLearner(orgId) && resource.data.learnerUid == uid())
+          || isLinkedParent(orgId, resource.data.learnerUid);
+
+        allow create: if isLearner(orgId) && validProgress();
+        allow update: if isLearner(orgId) && validProgress()
+          && unchanged('learnerUid') && unchanged('courseId') && unchanged('lessonId');
+        allow delete: if false;
+      }
+
+      // ----- guardian links: id = parentUid_learnerUid, admin only -----
+      match /guardianLinks/{linkId} {
+        function validLink() {
+          let d = request.resource.data;
+          return onlyKeys(['parentUid', 'learnerUid', 'learnerDisplayName', 'relationship', 'consentGiven',
+                           'consentRecordedBy', 'consentRecordedAt', 'createdAt'])
+            && linkId == d.parentUid + '_' + d.learnerUid
+            && isString(d.learnerDisplayName, 1, 100)
+            && d.relationship in ['mother', 'father', 'guardian', 'other']
+            && d.consentGiven is bool
+            && d.consentRecordedBy == uid()
+            && exists(memberPath(orgId, d.parentUid))
+            && get(memberPath(orgId, d.parentUid)).data.role == 'parent'
+            && exists(memberPath(orgId, d.learnerUid))
+            && get(memberPath(orgId, d.learnerUid)).data.role == 'learner';
+        }
+
+        allow read: if isPlatformAdmin()
+          || isAdmin(orgId)
+          || (signedIn() && (resource.data.parentUid == uid() || resource.data.learnerUid == uid()));
+
+        allow create, update: if isAdmin(orgId) && validLink();
+        allow delete: if isAdmin(orgId);
+      }
+
+      // ----- audit log: server only -----
+      match /auditLog/{entryId} {
+        allow read: if isAdmin(orgId) || isPlatformAdmin();
+        allow write: if false;
+      }
+    }
+
+    // ---------- "which organisations am I in?" ----------
+    // Lets the app run a collection-group query on members where uid == my uid.
+    // Each person can only ever see their own membership records this way.
+    match /{path=**}/members/{memberId} {
+      allow read: if signedIn() && resource.data.uid == request.auth.uid;
+    }
+
+    // Everything else is denied by default.
+  }
+}

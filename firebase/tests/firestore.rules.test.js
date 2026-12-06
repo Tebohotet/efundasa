@@ -1,0 +1,397 @@
+// Firestore security rules tests. Run with `npm test` (starts the emulator).
+import { readFileSync } from 'node:fs';
+import { after, before, beforeEach, describe, test } from 'node:test';
+import {
+  assertFails,
+  assertSucceeds,
+  initializeTestEnvironment,
+} from '@firebase/rules-unit-testing';
+import {
+  collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, query, setDoc, updateDoc, where,
+} from 'firebase/firestore';
+
+const ORG = 'sunrise';
+const OTHER_ORG = 'other-school';
+const COURSE = 'maths12';
+const LESSON = 'l1';
+
+let env;
+
+// Seed data written with rules disabled.
+async function seed() {
+  await env.withSecurityRulesDisabled(async (ctx) => {
+    const db = ctx.firestore();
+    const m = (org, uid, role, extra = {}) =>
+      setDoc(doc(db, `orgs/${org}/members/${uid}`), {
+        uid, role, status: 'active', displayName: uid, isMinor: false, ...extra,
+      });
+
+    await setDoc(doc(db, `orgs/${ORG}`), { name: 'Sunrise Academy', slug: 'sunrise', type: 'school', status: 'active', ownerUid: 'owner1' });
+    await setDoc(doc(db, `orgs/${OTHER_ORG}`), { name: 'Other', slug: 'other', type: 'school', status: 'active', ownerUid: 'x' });
+
+    await m(ORG, 'owner1', 'owner');
+    await m(ORG, 'admin1', 'admin');
+    await m(ORG, 'teacher1', 'teacher');
+    await m(ORG, 'teacher2', 'teacher');
+    await m(ORG, 'learner1', 'learner', { isMinor: true, grade: '12' });
+    await m(ORG, 'learner2', 'learner', { isMinor: true, grade: '12' });
+    await m(ORG, 'parent1', 'parent');
+    await m(ORG, 'parent2', 'parent');
+    await m(ORG, 'suspended1', 'teacher', { status: 'suspended' });
+    await m(OTHER_ORG, 'outsider', 'admin');
+
+    await setDoc(doc(db, `orgs/${ORG}/courses/${COURSE}`), {
+      title: 'Mathematics Grade 12', description: '', status: 'published',
+      teacherIds: ['teacher1'], createdBy: 'teacher1',
+    });
+    await setDoc(doc(db, `orgs/${ORG}/courses/draft1`), {
+      title: 'Draft', status: 'draft', teacherIds: ['teacher1'], createdBy: 'teacher1',
+    });
+    await setDoc(doc(db, `orgs/${ORG}/courses/${COURSE}/lessons/${LESSON}`), {
+      title: 'Functions', order: 1, type: 'text', body: 'Hello', downloadable: true, status: 'published',
+    });
+    await setDoc(doc(db, `orgs/${ORG}/courses/${COURSE}/lessons/l2draft`), {
+      title: 'Not ready', order: 2, type: 'text', body: '', downloadable: false, status: 'draft',
+    });
+    await setDoc(doc(db, `orgs/${ORG}/enrollments/${COURSE}_learner1`), {
+      courseId: COURSE, learnerUid: 'learner1', enrolledBy: 'admin1',
+    });
+    await setDoc(doc(db, `orgs/${ORG}/progress/learner1_${LESSON}`), {
+      learnerUid: 'learner1', courseId: COURSE, lessonId: LESSON, completed: true,
+    });
+    await setDoc(doc(db, `orgs/${ORG}/guardianLinks/parent1_learner1`), {
+      parentUid: 'parent1', learnerUid: 'learner1', learnerDisplayName: 'Learner One', relationship: 'mother',
+      consentGiven: true, consentRecordedBy: 'admin1',
+    });
+  });
+}
+
+const as = (uid, claims = {}) => env.authenticatedContext(uid, claims).firestore();
+
+before(async () => {
+  env = await initializeTestEnvironment({
+    projectId: 'demo-efundasa',
+    firestore: { rules: readFileSync(new URL('../firestore.rules', import.meta.url), 'utf8') },
+  });
+});
+
+beforeEach(async () => {
+  await env.clearFirestore();
+  await seed();
+});
+
+after(async () => {
+  await env.cleanup();
+});
+
+describe('tenant isolation', () => {
+  test('outsider from another org cannot read org, members, courses', async () => {
+    const db = as('outsider');
+    await assertFails(getDoc(doc(db, `orgs/${ORG}`)));
+    await assertFails(getDoc(doc(db, `orgs/${ORG}/members/learner1`)));
+    await assertFails(getDoc(doc(db, `orgs/${ORG}/courses/${COURSE}`)));
+    await assertFails(getDoc(doc(db, `orgs/${ORG}/progress/learner1_${LESSON}`)));
+  });
+
+  test('signed-out user can read nothing', async () => {
+    const db = env.unauthenticatedContext().firestore();
+    await assertFails(getDoc(doc(db, `orgs/${ORG}`)));
+    await assertFails(getDoc(doc(db, `orgs/${ORG}/courses/${COURSE}`)));
+  });
+
+  test('suspended member loses access', async () => {
+    const db = as('suspended1');
+    await assertFails(getDoc(doc(db, `orgs/${ORG}`)));
+    await assertFails(getDoc(doc(db, `orgs/${ORG}/courses/${COURSE}`)));
+  });
+
+  test('member can read own org', async () => {
+    await assertSucceeds(getDoc(doc(as('learner1'), `orgs/${ORG}`)));
+  });
+
+  test('platform admin can read any org', async () => {
+    await assertSucceeds(getDoc(doc(as('staff', { platformAdmin: true }), `orgs/${ORG}`)));
+  });
+});
+
+describe('organisations', () => {
+  test('only platform admin creates orgs', async () => {
+    await assertFails(setDoc(doc(as('owner1'), 'orgs/new'), { name: 'X' }));
+    await assertSucceeds(setDoc(doc(as('staff', { platformAdmin: true }), 'orgs/new'), { name: 'X' }));
+  });
+
+  test('admin can rename, but not change owner', async () => {
+    await assertSucceeds(updateDoc(doc(as('admin1'), `orgs/${ORG}`), { name: 'Sunrise College' }));
+    await assertFails(updateDoc(doc(as('admin1'), `orgs/${ORG}`), { ownerUid: 'admin1' }));
+    await assertFails(updateDoc(doc(as('teacher1'), `orgs/${ORG}`), { name: 'Hacked' }));
+  });
+});
+
+describe('members and roles', () => {
+  const newMember = (uid, role) => ({ uid, role, status: 'active', displayName: 'New Person', isMinor: false });
+
+  test('admin can add a teacher and a learner', async () => {
+    await assertSucceeds(setDoc(doc(as('admin1'), `orgs/${ORG}/members/t9`), newMember('t9', 'teacher')));
+    await assertSucceeds(setDoc(doc(as('admin1'), `orgs/${ORG}/members/l9`), newMember('l9', 'learner')));
+  });
+
+  test('admin cannot create another admin or owner; owner can', async () => {
+    await assertFails(setDoc(doc(as('admin1'), `orgs/${ORG}/members/a9`), newMember('a9', 'admin')));
+    await assertFails(setDoc(doc(as('admin1'), `orgs/${ORG}/members/o9`), newMember('o9', 'owner')));
+    await assertSucceeds(setDoc(doc(as('owner1'), `orgs/${ORG}/members/a9`), newMember('a9', 'admin')));
+  });
+
+  test('admin cannot demote or delete the owner', async () => {
+    await assertFails(updateDoc(doc(as('admin1'), `orgs/${ORG}/members/owner1`), { role: 'learner' }));
+    await assertFails(deleteDoc(doc(as('admin1'), `orgs/${ORG}/members/owner1`)));
+  });
+
+  test('nobody changes their own role', async () => {
+    await assertFails(updateDoc(doc(as('teacher1'), `orgs/${ORG}/members/teacher1`), { role: 'admin' }));
+    await assertFails(updateDoc(doc(as('admin1'), `orgs/${ORG}/members/admin1`), { role: 'owner' }));
+    await assertFails(updateDoc(doc(as('learner1'), `orgs/${ORG}/members/learner1`), { role: 'teacher' }));
+  });
+
+  test('teacher cannot add members', async () => {
+    await assertFails(setDoc(doc(as('teacher1'), `orgs/${ORG}/members/l9`), newMember('l9', 'learner')));
+  });
+
+  test('invalid role is rejected', async () => {
+    await assertFails(setDoc(doc(as('admin1'), `orgs/${ORG}/members/x9`), newMember('x9', 'superuser')));
+  });
+
+  test('user can join another org only if added there', async () => {
+    await assertFails(setDoc(doc(as('learner1'), `orgs/${OTHER_ORG}/members/learner1`), newMember('learner1', 'learner')));
+  });
+
+  test('learner reads own membership but not other learners', async () => {
+    await assertSucceeds(getDoc(doc(as('learner1'), `orgs/${ORG}/members/learner1`)));
+    await assertFails(getDoc(doc(as('learner1'), `orgs/${ORG}/members/learner2`)));
+  });
+
+  test('parent cannot read other members', async () => {
+    await assertFails(getDoc(doc(as('parent1'), `orgs/${ORG}/members/learner2`)));
+  });
+});
+
+describe('courses and lessons', () => {
+  const course = (over = {}) => ({
+    title: 'Physical Sciences', status: 'draft', teacherIds: ['teacher1'], createdBy: 'teacher1', ...over,
+  });
+
+  test('enrolled learner reads published course and published lesson', async () => {
+    const db = as('learner1');
+    await assertSucceeds(getDoc(doc(db, `orgs/${ORG}/courses/${COURSE}`)));
+    await assertSucceeds(getDoc(doc(db, `orgs/${ORG}/courses/${COURSE}/lessons/${LESSON}`)));
+  });
+
+  test('enrolled learner cannot read draft lesson or draft course', async () => {
+    const db = as('learner1');
+    await assertFails(getDoc(doc(db, `orgs/${ORG}/courses/${COURSE}/lessons/l2draft`)));
+    await assertFails(getDoc(doc(db, `orgs/${ORG}/courses/draft1`)));
+  });
+
+  test('learner not enrolled cannot read course or lessons', async () => {
+    const db = as('learner2');
+    await assertFails(getDoc(doc(db, `orgs/${ORG}/courses/${COURSE}`)));
+    await assertFails(getDoc(doc(db, `orgs/${ORG}/courses/${COURSE}/lessons/${LESSON}`)));
+  });
+
+  test('parent reads published course info but not lessons', async () => {
+    const db = as('parent1');
+    await assertSucceeds(getDoc(doc(db, `orgs/${ORG}/courses/${COURSE}`)));
+    await assertFails(getDoc(doc(db, `orgs/${ORG}/courses/${COURSE}/lessons/${LESSON}`)));
+  });
+
+  test('teacher creates own course; cannot create one owned by someone else', async () => {
+    await assertSucceeds(setDoc(doc(as('teacher1'), `orgs/${ORG}/courses/ps12`), course()));
+    await assertFails(setDoc(doc(as('teacher1'), `orgs/${ORG}/courses/ps13`),
+      course({ teacherIds: ['teacher2'], createdBy: 'teacher2' })));
+  });
+
+  test('learner cannot create courses', async () => {
+    await assertFails(setDoc(doc(as('learner1'), `orgs/${ORG}/courses/ps12`),
+      course({ teacherIds: ['learner1'], createdBy: 'learner1' })));
+  });
+
+  test('teacher edits only courses assigned to them', async () => {
+    await assertSucceeds(updateDoc(doc(as('teacher1'), `orgs/${ORG}/courses/${COURSE}`), { title: 'Maths 12' }));
+    await assertFails(updateDoc(doc(as('teacher2'), `orgs/${ORG}/courses/${COURSE}`), { title: 'Mine now' }));
+  });
+
+  test('teacher cannot change createdBy or add unknown fields', async () => {
+    await assertFails(updateDoc(doc(as('teacher1'), `orgs/${ORG}/courses/${COURSE}`), { createdBy: 'teacher2' }));
+    await assertFails(updateDoc(doc(as('teacher1'), `orgs/${ORG}/courses/${COURSE}`), { hacked: true }));
+  });
+
+  test('only admins delete courses', async () => {
+    await assertFails(deleteDoc(doc(as('teacher1'), `orgs/${ORG}/courses/${COURSE}`)));
+    await assertSucceeds(deleteDoc(doc(as('admin1'), `orgs/${ORG}/courses/draft1`)));
+  });
+
+  test('course teacher adds lessons; other teacher cannot', async () => {
+    const lesson = { title: 'Calculus', order: 3, type: 'pdf', storagePath: `orgs/${ORG}/courses/${COURSE}/calc.pdf`, downloadable: true, status: 'draft' };
+    await assertSucceeds(setDoc(doc(as('teacher1'), `orgs/${ORG}/courses/${COURSE}/lessons/l3`), lesson));
+    await assertFails(setDoc(doc(as('teacher2'), `orgs/${ORG}/courses/${COURSE}/lessons/l4`), lesson));
+  });
+
+  test('lesson file must live under its own org and course', async () => {
+    const lesson = { title: 'Bad', order: 3, type: 'pdf', storagePath: `orgs/${OTHER_ORG}/courses/x/file.pdf`, downloadable: true, status: 'draft' };
+    await assertFails(setDoc(doc(as('teacher1'), `orgs/${ORG}/courses/${COURSE}/lessons/l5`), lesson));
+  });
+});
+
+describe('enrolments', () => {
+  test('admin enrols a learner', async () => {
+    await assertSucceeds(setDoc(doc(as('admin1'), `orgs/${ORG}/enrollments/${COURSE}_learner2`),
+      { courseId: COURSE, learnerUid: 'learner2', enrolledBy: 'admin1' }));
+  });
+
+  test('enrolment id must match fields', async () => {
+    await assertFails(setDoc(doc(as('admin1'), `orgs/${ORG}/enrollments/${COURSE}_learner1x`),
+      { courseId: COURSE, learnerUid: 'learner2', enrolledBy: 'admin1' }));
+  });
+
+  test('cannot enrol a parent or teacher as learner', async () => {
+    await assertFails(setDoc(doc(as('admin1'), `orgs/${ORG}/enrollments/${COURSE}_parent1`),
+      { courseId: COURSE, learnerUid: 'parent1', enrolledBy: 'admin1' }));
+  });
+
+  test('learner cannot enrol themself', async () => {
+    await assertFails(setDoc(doc(as('learner2'), `orgs/${ORG}/enrollments/${COURSE}_learner2`),
+      { courseId: COURSE, learnerUid: 'learner2', enrolledBy: 'learner2' }));
+  });
+
+  test('linked parent reads child enrolment; other parent cannot', async () => {
+    await assertSucceeds(getDoc(doc(as('parent1'), `orgs/${ORG}/enrollments/${COURSE}_learner1`)));
+    await assertFails(getDoc(doc(as('parent2'), `orgs/${ORG}/enrollments/${COURSE}_learner1`)));
+  });
+});
+
+describe('progress', () => {
+  const p = (learnerUid, lessonId, courseId = COURSE) =>
+    ({ learnerUid, courseId, lessonId, completed: true });
+
+  test('enrolled learner records own progress', async () => {
+    await assertSucceeds(setDoc(doc(as('learner1'), `orgs/${ORG}/progress/learner1_l9`), p('learner1', 'l9')));
+  });
+
+  test('learner cannot write progress for someone else', async () => {
+    await assertFails(setDoc(doc(as('learner1'), `orgs/${ORG}/progress/learner2_l9`), p('learner2', 'l9')));
+  });
+
+  test('learner not enrolled cannot record progress', async () => {
+    await assertFails(setDoc(doc(as('learner2'), `orgs/${ORG}/progress/learner2_l9`), p('learner2', 'l9')));
+  });
+
+  test('teacher cannot fake learner progress', async () => {
+    await assertFails(setDoc(doc(as('teacher1'), `orgs/${ORG}/progress/learner1_l9`), p('learner1', 'l9')));
+  });
+
+  test('linked parent and teacher read progress; other parent and learner cannot', async () => {
+    const path = `orgs/${ORG}/progress/learner1_${LESSON}`;
+    await assertSucceeds(getDoc(doc(as('parent1'), path)));
+    await assertSucceeds(getDoc(doc(as('teacher1'), path)));
+    await assertFails(getDoc(doc(as('parent2'), path)));
+    await assertFails(getDoc(doc(as('learner2'), path)));
+  });
+
+  test('progress cannot be deleted', async () => {
+    await assertFails(deleteDoc(doc(as('learner1'), `orgs/${ORG}/progress/learner1_${LESSON}`)));
+  });
+});
+
+describe('guardian links', () => {
+  const link = (parentUid, learnerUid, by) => ({
+    parentUid, learnerUid, learnerDisplayName: 'Child', relationship: 'guardian', consentGiven: true, consentRecordedBy: by,
+  });
+
+  test('admin links a parent to a learner', async () => {
+    await assertSucceeds(setDoc(doc(as('admin1'), `orgs/${ORG}/guardianLinks/parent2_learner2`),
+      link('parent2', 'learner2', 'admin1')));
+  });
+
+  test('parent cannot link themself to a child', async () => {
+    await assertFails(setDoc(doc(as('parent2'), `orgs/${ORG}/guardianLinks/parent2_learner1`),
+      link('parent2', 'learner1', 'parent2')));
+  });
+
+  test('cannot link two learners or swap roles', async () => {
+    await assertFails(setDoc(doc(as('admin1'), `orgs/${ORG}/guardianLinks/learner2_learner1`),
+      link('learner2', 'learner1', 'admin1')));
+  });
+
+  test('parent reads own link only', async () => {
+    await assertSucceeds(getDoc(doc(as('parent1'), `orgs/${ORG}/guardianLinks/parent1_learner1`)));
+    await assertFails(getDoc(doc(as('parent2'), `orgs/${ORG}/guardianLinks/parent1_learner1`)));
+  });
+});
+
+describe('users and audit log', () => {
+  test('user writes own profile only', async () => {
+    await assertSucceeds(setDoc(doc(as('learner1'), 'users/learner1'), { displayName: 'Thabo', email: 't@example.com' }));
+    await assertFails(setDoc(doc(as('learner1'), 'users/learner2'), { displayName: 'Hack' }));
+    await assertFails(getDoc(doc(as('learner1'), 'users/learner2')));
+  });
+
+  test('profile rejects extra fields like ID numbers', async () => {
+    await assertFails(setDoc(doc(as('learner1'), 'users/learner1'), { displayName: 'Thabo', idNumber: '0000000000000' }));
+  });
+
+  test('nobody writes the audit log from the app', async () => {
+    await assertFails(setDoc(doc(as('owner1'), `orgs/${ORG}/auditLog/x`), { action: 'fake' }));
+  });
+});
+
+// Queries exactly as the Flutter app runs them.
+describe('app queries', () => {
+  test('member uid must match the document id', async () => {
+    await assertFails(setDoc(doc(as('admin1'), `orgs/${ORG}/members/t9`),
+      { uid: 'someoneElse', role: 'teacher', status: 'active', displayName: 'X', isMinor: false }));
+  });
+
+  test('a person lists their own memberships across orgs', async () => {
+    const db = as('learner1');
+    await assertSucceeds(getDocs(query(collectionGroup(db, 'members'), where('uid', '==', 'learner1'))));
+  });
+
+  test('a person cannot list someone else\'s memberships', async () => {
+    const db = as('learner1');
+    await assertFails(getDocs(query(collectionGroup(db, 'members'), where('uid', '==', 'learner2'))));
+    await assertFails(getDocs(collectionGroup(db, 'members')));
+  });
+
+  test('learner lists own enrolments', async () => {
+    const db = as('learner1');
+    await assertSucceeds(getDocs(query(collection(db, `orgs/${ORG}/enrollments`), where('learnerUid', '==', 'learner1'))));
+    await assertFails(getDocs(collection(db, `orgs/${ORG}/enrollments`)));
+  });
+
+  test('teacher lists courses assigned to them', async () => {
+    const db = as('teacher1');
+    await assertSucceeds(getDocs(query(collection(db, `orgs/${ORG}/courses`), where('teacherIds', 'array-contains', 'teacher1'))));
+  });
+
+  test('admin lists all members', async () => {
+    await assertSucceeds(getDocs(collection(as('admin1'), `orgs/${ORG}/members`)));
+    await assertFails(getDocs(collection(as('learner1'), `orgs/${ORG}/members`)));
+  });
+
+  test('parent lists own guardian links, not others', async () => {
+    const db = as('parent1');
+    await assertSucceeds(getDocs(query(collection(db, `orgs/${ORG}/guardianLinks`), where('parentUid', '==', 'parent1'))));
+    await assertFails(getDocs(collection(db, `orgs/${ORG}/guardianLinks`)));
+  });
+
+  test('parent lists linked child enrolments and progress, not other children', async () => {
+    const db = as('parent1');
+    await assertSucceeds(getDocs(query(collection(db, `orgs/${ORG}/enrollments`), where('learnerUid', '==', 'learner1'))));
+    await assertSucceeds(getDocs(query(collection(db, `orgs/${ORG}/progress`), where('learnerUid', '==', 'learner1'))));
+    await assertFails(getDocs(query(collection(db, `orgs/${ORG}/enrollments`), where('learnerUid', '==', 'learner2'))));
+  });
+
+  test('learner lists own progress', async () => {
+    const db = as('learner1');
+    await assertSucceeds(getDocs(query(collection(db, `orgs/${ORG}/progress`), where('learnerUid', '==', 'learner1'))));
+  });
+});

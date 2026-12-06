@@ -1,0 +1,108 @@
+// Fills the LOCAL emulators with demo people and data so the app can be tried end to end.
+// Never point this at a real project: it refuses to run unless emulator hosts are set.
+//
+// Usage (two terminals, from firebase/tests):
+//   1) npm run emulators
+//   2) npm run seed
+//
+// Demo logins (password for all: Demo-Pass-2026):
+//   owner@demo.test, admin@demo.test, teacher@demo.test,
+//   learner@demo.test, learner2@demo.test, parent@demo.test
+
+import { initializeApp } from 'firebase-admin/app';
+import { getAuth } from 'firebase-admin/auth';
+import { FieldValue, getFirestore } from 'firebase-admin/firestore';
+
+process.env.FIRESTORE_EMULATOR_HOST ??= '127.0.0.1:8080';
+process.env.FIREBASE_AUTH_EMULATOR_HOST ??= '127.0.0.1:9099';
+
+const PROJECT_ID = 'demo-efundasa';
+if (!PROJECT_ID.startsWith('demo-')) throw new Error('Seeding is only allowed on demo projects.');
+
+initializeApp({ projectId: PROJECT_ID });
+const auth = getAuth();
+const db = getFirestore();
+
+const PASSWORD = 'Demo-Pass-2026';
+const ORG = 'sunrise';
+const now = FieldValue.serverTimestamp();
+
+const people = [
+  { key: 'owner', email: 'owner@demo.test', name: 'Nomsa Owner', role: 'owner' },
+  { key: 'admin', email: 'admin@demo.test', name: 'Pieter Admin', role: 'admin' },
+  { key: 'teacher', email: 'teacher@demo.test', name: 'Mr Dlamini', role: 'teacher' },
+  { key: 'learner', email: 'learner@demo.test', name: 'Thabo Mokoena', role: 'learner', isMinor: true, grade: '12' },
+  { key: 'learner2', email: 'learner2@demo.test', name: 'Lerato Nkosi', role: 'learner', isMinor: true, grade: '12' },
+  { key: 'parent', email: 'parent@demo.test', name: 'Mrs Mokoena', role: 'parent' },
+];
+
+async function ensureUser(p) {
+  try {
+    return (await auth.getUserByEmail(p.email)).uid;
+  } catch {
+    return (await auth.createUser({ email: p.email, password: PASSWORD, displayName: p.name, emailVerified: true })).uid;
+  }
+}
+
+const uids = {};
+for (const p of people) uids[p.key] = await ensureUser(p);
+
+// Platform staff claim for the owner account, so the platform-admin path can be tried too.
+await auth.setCustomUserClaims(uids.owner, { platformAdmin: true });
+
+await db.doc(`orgs/${ORG}`).set({
+  name: 'Sunrise Academy (demo)', slug: 'sunrise', type: 'school', status: 'active',
+  ownerUid: uids.owner, createdAt: now, updatedAt: now,
+});
+
+for (const p of people) {
+  await db.doc(`users/${uids[p.key]}`).set({ displayName: p.name, email: p.email, createdAt: now, updatedAt: now });
+  await db.doc(`orgs/${ORG}/members/${uids[p.key]}`).set({
+    uid: uids[p.key], role: p.role, status: 'active', displayName: p.name,
+    isMinor: p.isMinor ?? false, ...(p.grade ? { grade: p.grade } : {}), joinedAt: now, updatedAt: now,
+  });
+}
+
+const courses = [
+  { id: 'maths12', title: 'Mathematics Grade 12', subject: 'Mathematics' },
+  { id: 'physci12', title: 'Physical Sciences Grade 12', subject: 'Physical Sciences' },
+];
+for (const c of courses) {
+  await db.doc(`orgs/${ORG}/courses/${c.id}`).set({
+    title: c.title, description: `${c.subject} for Grade 12 learners (demo).`, status: 'published',
+    teacherIds: [uids.teacher], createdBy: uids.teacher,
+    caps: { phase: 'FET', grade: '12', subject: c.subject, term: '1' },
+    createdAt: now, updatedAt: now,
+  });
+  await db.doc(`orgs/${ORG}/courses/${c.id}/lessons/l1`).set({
+    title: 'Welcome', order: 1, type: 'text',
+    body: `# Welcome to ${c.title}\n\nThis is a demo text lesson.`,
+    downloadable: true, status: 'published', createdAt: now, updatedAt: now,
+  });
+  await db.doc(`orgs/${ORG}/courses/${c.id}/lessons/l2`).set({
+    title: 'Live revision class', order: 2, type: 'live', meetingUrl: 'https://meet.google.com/',
+    downloadable: false, status: 'published', createdAt: now, updatedAt: now,
+  });
+}
+
+// Thabo is enrolled in both; Lerato only in maths.
+for (const [course, learner] of [['maths12', 'learner'], ['physci12', 'learner'], ['maths12', 'learner2']]) {
+  await db.doc(`orgs/${ORG}/enrollments/${course}_${uids[learner]}`).set({
+    courseId: course, learnerUid: uids[learner], enrolledBy: uids.admin, enrolledAt: now,
+  });
+}
+
+await db.doc(`orgs/${ORG}/progress/${uids.learner}_l1`).set({
+  learnerUid: uids.learner, courseId: 'maths12', lessonId: 'l1', completed: true, completedAt: now, updatedAt: now,
+});
+
+// Mrs Mokoena is Thabo's mother (not Lerato's).
+await db.doc(`orgs/${ORG}/guardianLinks/${uids.parent}_${uids.learner}`).set({
+  parentUid: uids.parent, learnerUid: uids.learner, learnerDisplayName: 'Thabo Mokoena',
+  relationship: 'mother', consentGiven: true, consentRecordedBy: uids.admin,
+  consentRecordedAt: now, createdAt: now,
+});
+
+console.log('Seeded demo data. Logins (password Demo-Pass-2026):');
+for (const p of people) console.log(`  ${p.role.padEnd(8)} ${p.email}`);
+process.exit(0);
