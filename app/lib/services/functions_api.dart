@@ -98,4 +98,103 @@ class FunctionsApi {
       purpose: (r['purpose'] as String?) ?? 'learner',
     );
   }
+
+  // ---------- invites ----------
+
+  Future<CreatedInvite> createInvite({
+    required String orgId,
+    required String role,
+    required String displayName,
+    String? email,
+    String? phone,
+    String? grade,
+    bool isMinor = false,
+    String? guardianOfLearnerUid,
+    String relationship = 'guardian',
+    bool consentGiven = false,
+  }) async {
+    final r = await _call('createInvite', {
+      'orgId': orgId,
+      'role': role,
+      'displayName': displayName.trim(),
+      if (email != null && email.trim().isNotEmpty) 'email': email.trim(),
+      if (phone != null && phone.trim().isNotEmpty) 'phone': phone.trim(),
+      if (grade != null && grade.trim().isNotEmpty) 'grade': grade.trim(),
+      'isMinor': isMinor,
+      if (guardianOfLearnerUid != null)
+        'guardianOf': {'learnerUid': guardianOfLearnerUid, 'relationship': relationship, 'consentGiven': consentGiven},
+    });
+    return CreatedInvite(
+      code: r['code'] as String,
+      display: r['display'] as String,
+      expiresAt: DateTime.parse(r['expiresAt'] as String),
+    );
+  }
+
+  Future<void> revokeInvite(String code) => _call('revokeInvite', {'code': code});
+
+  /// Returns the organisation joined.
+  Future<String> acceptInvite(String code) async {
+    final r = await _call('acceptInvite', {'code': code});
+    return r['orgId'] as String;
+  }
+
+  /// Joins every pending invite sent to this person's verified email or phone. Returns how many.
+  Future<int> acceptMyInvites() async {
+    final r = await _call('acceptMyInvites', {});
+    return (r['joined'] as List?)?.length ?? 0;
+  }
+
+  // ---------- student-number accounts ----------
+
+  Future<ManagedCredentials> createManagedLearner({
+    required String orgId,
+    required String studentNumber,
+    required String displayName,
+    String? grade,
+    List<String> courseIds = const [],
+  }) async {
+    final r = await _call('createManagedLearner', {
+      'orgId': orgId,
+      'studentNumber': studentNumber.trim(),
+      'displayName': displayName.trim(),
+      if (grade != null && grade.trim().isNotEmpty) 'grade': grade.trim(),
+      'courseIds': courseIds,
+    });
+    return ManagedCredentials.fromMap(r);
+  }
+
+  Future<ManagedCredentials> resetManagedPassword({required String orgId, required String learnerUid}) async {
+    final r = await _call('resetManagedPassword', {'orgId': orgId, 'learnerUid': learnerUid});
+    return ManagedCredentials.fromMap(r);
+  }
+
+  // ---------- members ----------
+
+  /// Removes someone from the organisation. Leave [uid] out to remove yourself (devices and code sessions only).
+  Future<void> removeMember({required String orgId, String? uid}) =>
+      _call('removeMember', {'orgId': orgId, if (uid != null) 'uid': uid});
+}
+
+class CreatedInvite {
+  CreatedInvite({required this.code, required this.display, required this.expiresAt});
+  final String code;
+  final String display;
+  final DateTime expiresAt;
+}
+
+/// Shown to the admin once. eFundaSA does not store the password.
+class ManagedCredentials {
+  ManagedCredentials({required this.schoolCode, required this.studentNumber, required this.temporaryPassword});
+  factory ManagedCredentials.fromMap(Map<String, dynamic> r) => ManagedCredentials(
+        schoolCode: (r['schoolCode'] as String?) ?? '',
+        studentNumber: (r['studentNumber'] as String?) ?? '',
+        temporaryPassword: r['temporaryPassword'] as String,
+      );
+  final String schoolCode;
+  final String studentNumber;
+  final String temporaryPassword;
+
+  String get message => 'eFundaSA sign-in\nSchool code: $schoolCode\nStudent number: $studentNumber\n'
+      'Temporary password: $temporaryPassword';
 }

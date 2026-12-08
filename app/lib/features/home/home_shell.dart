@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/repository.dart';
 import '../../models/models.dart';
+import '../../services/functions_api.dart';
 import '../../widgets/sign_out.dart';
 import '../join/join_with_code_screen.dart';
 import 'admin_home.dart';
@@ -139,7 +140,19 @@ class _HomeShellState extends State<HomeShell> {
       ),
     );
     controller.dispose();
-    if (ok == true) await FirebaseAuth.instance.signOut();
+    if (ok != true) return;
+    // Take the device off the school's People list, then sign out. If that fails (e.g. offline),
+    // sign out anyway: an admin can remove the device under People.
+    try {
+      await FunctionsApi().removeMember(orgId: widget.membership.orgId);
+    } on ApiException catch (e) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text('${e.message} The device is signed out; an admin can remove it under People.'),
+        ));
+      }
+    }
+    await FirebaseAuth.instance.signOut();
   }
 
   Widget _bodyFor(Membership m) {

@@ -1,8 +1,12 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../data/repository.dart';
+import '../services/functions_api.dart';
+
 /// Signs out, but warns people who joined with a class code: they have no password,
 /// so signing out means they need the code again and start a new (empty) session.
+/// Their code-only membership is removed so it does not stay on the school's People list.
 Future<void> confirmSignOut(BuildContext context) async {
   final user = FirebaseAuth.instance.currentUser;
   if (user == null) return;
@@ -24,5 +28,15 @@ Future<void> confirmSignOut(BuildContext context) async {
       ],
     ),
   );
-  if (ok == true) await FirebaseAuth.instance.signOut();
+  if (ok != true) return;
+  try {
+    final memberships = await Repository().watchMyMemberships(user.uid).first;
+    final api = FunctionsApi();
+    for (final m in memberships) {
+      await api.removeMember(orgId: m.orgId);
+    }
+  } catch (_) {
+    // Offline or already gone: sign out anyway. An admin can remove the entry under People.
+  }
+  await FirebaseAuth.instance.signOut();
 }

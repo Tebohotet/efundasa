@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../../data/repository.dart';
 import '../../models/models.dart';
+import '../../services/functions_api.dart';
 import '../home/home_shell.dart';
 import 'org_picker_screen.dart';
 
@@ -24,6 +25,16 @@ class _SignedInRootState extends State<SignedInRoot> {
   // Go straight in when someone belongs to exactly one organisation,
   // but not after they have tapped "Switch organisation".
   bool _autoSelect = true;
+
+  @override
+  void initState() {
+    super.initState();
+    // Pick up invites sent to this person's verified email or phone. Best effort: offline or
+    // an error just means they can still type the invite code.
+    if (!widget.user.isAnonymous) {
+      FunctionsApi().acceptMyInvites().then((_) {}, onError: (Object _) {});
+    }
+  }
 
   @override
   Widget build(BuildContext context) {

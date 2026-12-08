@@ -27,7 +27,7 @@ Read/write: the user themself. No ID numbers, no dates of birth in phase 1.
 | status | string | `active` \| `suspended` |
 | ownerUid | string | |
 | branding | map? | `{logoPath, primaryColor}` |
-| settings | map? | org-level options |
+| settings | map? | org-level options. `settings.auth = {methods: [...], allowedEmailDomains: [...]}`; empty = everything allowed. Methods: `password`, `google.com`, `microsoft.com`, `facebook.com`, `phone`, `studentNumber`, `classCode` |
 | createdAt, updatedAt | timestamp | |
 
 Created only by platform staff (later by a Cloud Function on sign-up/payment). Admins may edit `name`, `branding`, `settings`, `updatedAt`.
@@ -43,12 +43,13 @@ Created only by platform staff (later by a Cloud Function on sign-up/payment). A
 | displayName | string | shown inside this organisation |
 | isMinor | bool | learner under 18; needs a guardian link with consent before being made active |
 | grade | string? | e.g. `12` (learners) |
-| accountType | string? | `full` (normal login), `anonymous` (joined with a learner class code), `device` (shared classroom PC/tablet, no personal data), `managed` (later: school-made student-number account) |
-| joinedVia | string? | e.g. `joinCode:MATHKZN7` |
+| accountType | string? | `full` (normal login), `anonymous` (joined with a learner class code), `device` (shared classroom PC/tablet, no personal data), `managed` (school-made student-number account) |
+| joinedVia | string? | e.g. `joinCode:MATHKZN7`, `invite:ABCDEFGH`, `studentNumber` |
+| studentNumber | string? | managed accounts only |
 | joinedAt, updatedAt | timestamp | |
 
 - Read: the member themself, admins, teachers.
-- Write: admins. Only owners may create/change/delete `owner` or `admin` members. Nobody changes their own member record.
+- Write: admins. `uid`, `accountType`, `joinedVia`, `studentNumber` are set by the server and never changed by the app. Only owners may create/change/delete `owner` or `admin` members. Nobody changes their own member record.
 - Anyone may list their *own* member records across all organisations (collection-group query on `uid`).
 
 ### `courses/{courseId}`
@@ -140,6 +141,22 @@ The document ID is fixed (`courseId_learnerUid`) so rules can check enrolment wi
 | active | bool | false once switched off |
 
 Created and changed only by Cloud Functions. Readable by owners, admins and teachers of that organisation.
+
+### Top-level `invites/{CODE}`
+| Field | Type | Notes |
+|---|---|---|
+| orgId | string | |
+| role | string | `admin` (owners only) \| `teacher` \| `learner` \| `parent` |
+| displayName | string | |
+| email | string? | lower-case; matched only when the person's email is verified |
+| phone | string? | E.164 (`+27...`); matched against phone sign-in |
+| isMinor, grade | | copied to the membership |
+| guardianOf | map? | `{learnerUid, relationship, consentGiven}` (parent invites) |
+| status | string | `pending` \| `accepted` \| `revoked` |
+| createdBy, createdAt, expiresAt | | |
+| acceptedBy, acceptedAt / revokedBy, revokedAt | | |
+
+- Read: owners and admins of the organisation. Write: Cloud Functions only.
 
 ### `auditLog/{id}`
 Written only by Cloud Functions (server). Admins can read. Clients can never write.

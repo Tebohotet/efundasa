@@ -95,4 +95,25 @@ class Repository {
         .map((s) => s.docs.map(JoinCode.fromDoc).toList()
           ..sort((a, b) => (b.expiresAt ?? DateTime(0)).compareTo(a.expiresAt ?? DateTime(0))));
   }
+
+  Stream<Org?> watchOrg(String orgId) =>
+      _db.collection('orgs').doc(orgId).snapshots().map((d) => d.exists ? Org.fromDoc(d) : null);
+
+  /// Pending invites of the organisation (owners and admins).
+  Stream<List<Invite>> watchPendingInvites(String orgId) {
+    return _db
+        .collection('invites')
+        .where('orgId', isEqualTo: orgId)
+        .snapshots()
+        .map((s) => s.docs.map(Invite.fromDoc).where((i) => i.isPending).toList()
+          ..sort((a, b) => a.displayName.toLowerCase().compareTo(b.displayName.toLowerCase())));
+  }
+
+  /// Saves which sign-in methods the organisation accepts (owners and admins; checked by the rules).
+  Future<void> saveSignInSettings(String orgId, {required List<String> methods, required List<String> domains}) {
+    return _db.collection('orgs').doc(orgId).update({
+      'settings.auth': {'methods': methods, 'allowedEmailDomains': domains},
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
 }

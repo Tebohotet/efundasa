@@ -92,3 +92,13 @@ The first Storage deploy asks permission for Storage rules to read Firestore (cr
 - [x] Rules + tests for class codes; 16 function tests, 6 unit tests
 - [x] App: "I have a class code", class-code panel for teachers/admins
 - [ ] Verified on your machine
+
+## Step 3b status: invites, sign-in options, student numbers
+- [x] Functions: createInvite, revokeInvite, acceptInvite, acceptMyInvites, createManagedLearner, resetManagedPassword, removeMember; sign-in policy checked in joinWithCode too
+- [x] Rules: `invites/` (admins read, server writes); member account fields can't be changed by the app
+- [x] Tests: functions.accounts.test.js (new), rules tests for invites/settings, unit tests for sign-in policy
+- [x] App: Email / Student number login, Google + Microsoft buttons (web, Android, iOS, macOS), Create account, invite code, email confirmation, admin People (Add, member actions, pending invites), Sign-in tab
+- [x] Fixes: device "Remove" and code-session sign-out now remove the membership; class-code spinner
+- [ ] Verified on your machine
+- [ ] Google / Microsoft on a real project (needs provider setup in Firebase console; Microsoft needs an Azure app registration)
+

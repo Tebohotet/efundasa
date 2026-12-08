@@ -123,3 +123,9 @@ Checks:
 | Teacher options → Remove this device → type REMOVE | Back to the login screen |
 | Admin → People | "Classroom devices" section lists Lab PC 1 |
 | Teacher → key icon → New code → **School devices** | Device setup code created, shown with a devices icon |
+
+## Step 3b: try invites and student numbers (emulator)
+1. Student number: on the login screen pick **Student number** → school code `sunrise`, student number `2026001`, password `Demo-Pass-2026`.
+2. Invite: tap **Got an invite? Create an account**, make any account (e.g. `new@demo.test`), then **I have an invite code** → `NVTE-TCH2`. You join as a teacher.
+3. Admin (`admin@demo.test`): People → **Add** → Invite a person / Create a student account. Tap a person for Reset password / Remove. **Sign-in** tab: switch methods off and try joining again.
+4. Google / Microsoft: in emulator mode on web (Chrome) the Auth emulator shows a fake account picker. On Windows desktop the buttons are hidden (not supported by FlutterFire there).

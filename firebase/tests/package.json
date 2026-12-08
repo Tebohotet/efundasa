@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "test": "firebase emulators:exec --config ../firebase.json --only firestore,storage --project demo-efundasa \"node --test --test-concurrency=1 firestore.rules.test.js\"",
-    "test:functions": "npm --prefix ../functions run build && cross-env FUNCTIONS_DISCOVERY_TIMEOUT=60 firebase emulators:exec --config ../firebase.json --only auth,firestore,functions --project demo-efundasa \"node --test --test-concurrency=1 --test-force-exit functions.test.js\"",
+    "test:functions": "npm --prefix ../functions run build && cross-env FUNCTIONS_DISCOVERY_TIMEOUT=60 firebase emulators:exec --config ../firebase.json --only auth,firestore,functions --project demo-efundasa \"node --test --test-concurrency=1 --test-force-exit functions.test.js functions.accounts.test.js\"",
     "test:all": "npm test && node -e \"setTimeout(() => {}, 5000)\" && npm run test:functions",
     "emulators": "npm --prefix ../functions run build && cross-env FUNCTIONS_DISCOVERY_TIMEOUT=60 firebase emulators:start --config ../firebase.json --only auth,firestore,storage,functions --project demo-efundasa",
     "seed": "node seed-emulator.js"

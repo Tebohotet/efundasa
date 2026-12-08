@@ -18,6 +18,7 @@ import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { audit, auditInTx } from '../lib/audit';
 import { formatCode, generateCode, normalizeCode } from '../lib/codes';
 import { db } from '../lib/db';
+import { assertSignInAllowed } from '../lib/signin';
 import {
   id, idList, int, optStr, requireAuth, requireCourseEditor, requireFullAccount, type MemberDoc,
 } from '../lib/guards';
@@ -130,6 +131,7 @@ export const joinWithCode = onCall(async (req) => {
     if (!orgSnap.exists || orgSnap.get('status') !== 'active') {
       throw new HttpsError('failed-precondition', 'This organisation is not active.');
     }
+    assertSignInAllowed(req, orgSnap.data());
 
     const memberRef = db.doc(`orgs/${jc.orgId}/members/${uid}`);
     const memberSnap = await tx.get(memberRef);

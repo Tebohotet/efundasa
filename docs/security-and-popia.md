@@ -25,3 +25,10 @@ Not legal advice. Get a South African privacy lawyer to review consent wording, 
 - [ ] Incident response note: who to contact, how to notify the Information Regulator and affected people.
 - [ ] Password reset and email verification working.
 - [ ] Penetration test / review of rules before ISO 27001 work.
+
+## Accounts and removal (Step 3b)
+- Invites match an email only when it is verified, so nobody gets a role by typing someone else's email.
+- Student-number passwords are shown once and not stored by eFundaSA.
+- Removing a person deletes their membership, enrolments and parent links; org-owned logins (device, class-code, student-number) are deleted from Auth. **Open question:** how long to keep a removed learner's progress, and who may ask for it to be deleted. Decide with the school and a privacy lawyer before production.
+- `students.efundasa.com` must never receive mail (no MX records).
+

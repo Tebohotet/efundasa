@@ -52,8 +52,9 @@ class _CourseCodesSheetState extends State<CourseCodesSheet> {
     final options = await showDialog<_NewCodeOptions>(context: context, builder: (_) => const _NewCodeDialog(choices: _expiryChoices));
     if (options == null) return;
     setState(() => _busy = true);
+    final CreatedJoinCode created;
     try {
-      final created = await _api.createJoinCode(
+      created = await _api.createJoinCode(
         orgId: widget.orgId,
         courseIds: [widget.course.id],
         label: options.label,
@@ -61,8 +62,15 @@ class _CourseCodesSheetState extends State<CourseCodesSheet> {
         maxUses: options.maxUses,
         purpose: options.device ? 'device' : 'learner',
       );
-      if (!mounted) return;
-      await showDialog<void>(
+    } on ApiException catch (e) {
+      _snack(e.message);
+      return;
+    } finally {
+      // Stop the spinner before the result dialog opens.
+      if (mounted) setState(() => _busy = false);
+    }
+    if (!mounted) return;
+    await showDialog<void>(
         context: context,
         builder: (ctx) => AlertDialog(
           title: Text(created.purpose == 'device' ? 'New device setup code' : 'New class code'),
@@ -86,11 +94,6 @@ class _CourseCodesSheetState extends State<CourseCodesSheet> {
           ],
         ),
       );
-    } on ApiException catch (e) {
-      _snack(e.message);
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
   }
 
   Future<void> _revoke(JoinCode code) async {

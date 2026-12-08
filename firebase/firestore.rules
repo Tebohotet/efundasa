@@ -111,8 +111,11 @@ service cloud.firestore {
         function validMember() {
           let d = request.resource.data;
           return onlyKeys(['uid', 'role', 'status', 'displayName', 'isMinor', 'grade', 'joinedAt', 'updatedAt',
-                           'accountType', 'joinedVia'])
+                           'accountType', 'joinedVia', 'studentNumber'])
             && d.uid == memberId
+            // How an account was made is set by the server and never changed by the app.
+            && (resource == null
+                || !d.diff(resource.data).affectedKeys().hasAny(['uid', 'accountType', 'joinedVia', 'studentNumber']))
             && d.role in ['owner', 'admin', 'teacher', 'learner', 'parent']
             && d.status in ['invited', 'active', 'suspended']
             && isString(d.displayName, 1, 100)
@@ -288,6 +291,13 @@ service cloud.firestore {
     match /joinCodes/{code} {
       allow read: if isPlatformAdmin()
         || (signedIn() && hasRole(resource.data.orgId, ['owner', 'admin', 'teacher']));
+      allow write: if false;
+    }
+
+    // ---------- invites: created and accepted only through Cloud Functions ----------
+    match /invites/{code} {
+      allow read: if isPlatformAdmin()
+        || (signedIn() && hasRole(resource.data.orgId, ['owner', 'admin']));
       allow write: if false;
     }
 

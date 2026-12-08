@@ -8,7 +8,7 @@
   "scripts": {
     "build": "tsc",
     "build:watch": "tsc --watch",
-    "test": "tsc && node --test lib/lib/codes.test.js"
+    "test": "tsc && node --test lib/lib/codes.test.js lib/lib/signin.test.js"
   },
   "dependencies": {
     "firebase-admin": "^14.5.1",

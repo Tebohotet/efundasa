@@ -39,6 +39,7 @@ class Membership {
     required this.isMinor,
     this.grade,
     this.accountType = 'full',
+    this.studentNumber,
   });
 
   final String orgId;
@@ -58,6 +59,13 @@ class Membership {
   /// A shared school PC/tablet set up with a device code: no login, no personal data.
   bool get isDevice => accountType == 'device';
 
+  /// A school-made account: school code + student number + password.
+  bool get isManaged => accountType == 'managed';
+  final String? studentNumber;
+
+  /// Devices and class-code sessions have no login to come back to.
+  bool get hasNoLogin => isDevice || isCodeOnly;
+
   factory Membership.fromDoc(DocumentSnapshot<Json> doc) {
     final d = doc.data() ?? const {};
     return Membership(
@@ -70,6 +78,7 @@ class Membership {
       isMinor: d['isMinor'] == true,
       grade: d['grade'] as String?,
       accountType: _str(d, 'accountType', 'full'),
+      studentNumber: d['studentNumber'] as String?,
     );
   }
 }
@@ -119,17 +128,108 @@ class JoinCode {
   }
 }
 
+/// Sign-in methods, exactly as stored in orgs/{orgId}.settings.auth.methods
+/// and checked by firebase/functions/src/lib/signin.ts.
+class SignInMethods {
+  const SignInMethods._();
+  static const password = 'password';
+  static const google = 'google.com';
+  static const microsoft = 'microsoft.com';
+  static const facebook = 'facebook.com';
+  static const phone = 'phone';
+  static const studentNumber = 'studentNumber';
+  static const classCode = 'classCode';
+
+  static const all = [password, google, microsoft, facebook, phone, studentNumber, classCode];
+
+  static String label(String m) => switch (m) {
+        password => 'Email and password',
+        google => 'Google',
+        microsoft => 'Microsoft 365 / Teams',
+        facebook => 'Facebook',
+        phone => 'Phone number (SMS)',
+        studentNumber => 'Student number (school-made accounts)',
+        classCode => 'Class codes and classroom devices (no login)',
+        _ => m,
+      };
+}
+
 /// orgs/{orgId}
 class Org {
-  Org({required this.id, required this.name, required this.type});
+  Org({
+    required this.id,
+    required this.name,
+    required this.type,
+    this.slug = '',
+    this.authMethods = const [],
+    this.allowedEmailDomains = const [],
+  });
 
   final String id;
   final String name;
   final String type;
 
+  /// Short school code, e.g. "sunrise". Learners type it with their student number.
+  final String slug;
+
+  /// Empty = every method allowed.
+  final List<String> authMethods;
+  final List<String> allowedEmailDomains;
+
+  bool allows(String method) => authMethods.isEmpty || authMethods.contains(method);
+
   factory Org.fromDoc(DocumentSnapshot<Json> doc) {
     final d = doc.data() ?? const {};
-    return Org(id: doc.id, name: _str(d, 'name', doc.id), type: _str(d, 'type'));
+    final settings = d['settings'] is Map ? Map<String, dynamic>.from(d['settings'] as Map) : const <String, dynamic>{};
+    final auth = settings['auth'] is Map ? Map<String, dynamic>.from(settings['auth'] as Map) : const <String, dynamic>{};
+    List<String> list(Object? v) => (v as List?)?.whereType<String>().toList() ?? const [];
+    return Org(
+      id: doc.id,
+      name: _str(d, 'name', doc.id),
+      type: _str(d, 'type'),
+      slug: _str(d, 'slug'),
+      authMethods: list(auth['methods']),
+      allowedEmailDomains: list(auth['allowedEmailDomains']),
+    );
+  }
+}
+
+/// invites/{code}: someone an admin added before they signed in.
+class Invite {
+  Invite({
+    required this.code,
+    required this.role,
+    required this.displayName,
+    required this.status,
+    this.email,
+    this.phone,
+    this.expiresAt,
+  });
+
+  final String code;
+  final String role;
+  final String displayName;
+  final String status;
+  final String? email;
+  final String? phone;
+  final DateTime? expiresAt;
+
+  String get display => '${code.substring(0, 4)}-${code.substring(4)}';
+  bool get isExpired => expiresAt != null && expiresAt!.isBefore(DateTime.now());
+  bool get isPending => status == 'pending' && !isExpired;
+
+  factory Invite.fromDoc(DocumentSnapshot<Json> doc) {
+    final d = doc.data() ?? const {};
+    final exp = d['expiresAt'];
+    return Invite(
+      code: doc.id,
+      role: _str(d, 'role'),
+      displayName: _str(d, 'displayName'),
+      status: _str(d, 'status'),
+      email: d['email'] as String?,
+      phone: d['phone'] as String?,
+      expiresAt: exp is Timestamp ? exp.toDate() : null,
+    );
   }
 }
 

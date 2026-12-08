@@ -119,3 +119,28 @@ The Step 2 app uses plain Flutter (StreamBuilder, setState) and three Firebase p
 **Why:** The pilot school's learners use shared school computers and tablets; the teacher teaches the class on them without anyone logging in.
 **What this means:** progress on a device belongs to the device, not to a child, so parent views and per-child reports do not apply to device-only learners. Per-child tracking needs learner codes or real accounts.
 **Rules:** device codes only work on a device where nobody is signed in (so a teacher cannot accidentally turn their own account into a device).
+
+## D20. Invites: admins add people before they sign in (2026-12-06)
+
+**Decision:** An owner/admin creates an invite (role, name, optional email/phone/grade, optional parent-to-learner link with consent). It is stored at top-level `invites/{CODE}` (same 8-character codes as class codes) and expires (default 30 days). The person signs in any way their organisation allows, then either types the code, or is matched automatically by a **verified** email or a phone number from phone sign-in (`acceptMyInvites`, called by the app after sign-in). Only owners may invite admins. Each invite is used once.
+**Why:** Teachers, parents and business staff use their own accounts (Google, Microsoft, email, phone). The invite decides the role; the person keeps their own login.
+**Safety:** unverified emails never match an invite (anyone can type any email). Invites are readable by owners/admins of the org only and written only by Cloud Functions. Every create/revoke/accept is in the audit log.
+
+## D21. Per-organisation sign-in policy (2026-12-06)
+
+**Decision:** `orgs/{orgId}.settings.auth = {methods, allowedEmailDomains}`. Empty means "everything allowed". The server checks it in `acceptInvite`, `acceptMyInvites` and `joinWithCode` (`src/lib/signin.ts`). Admins change it in the app (Sign-in tab).
+**Why:** Each school or business decides how its people sign in (e.g. a business on Teams: Microsoft only, `@company.co.za` only).
+**Limit:** it is checked when someone joins. People who already joined keep access; remove or suspend them under People. Checking on every request would need custom claims; revisit if a customer needs it.
+
+## D22. Student-number accounts ("managed") (2026-12-06)
+
+**Decision:** For learners without email, an admin creates an account in the app: school code (the org `slug`) + student number + a temporary password shown **once** (eFundaSA does not store it). Behind the scenes it is an email/password account with a made-up address `{studentNumber}.{slug}@students.efundasa.com` that never receives mail. Admins can reset the password (signs the learner out everywhere).
+**Why:** Many schools have student numbers but no learner email; Firebase Auth has no "username" login, so this is the standard workaround.
+**Rules:** only owners/admins; the org needs a slug; the policy must allow `studentNumber`. Teachers cannot create accounts.
+**To check before production:** the domain `students.efundasa.com` must never get MX records (mail). A learner can't reset their own password: the school does.
+
+## D23. Removing people and devices (2026-12-06)
+
+**Decision:** `removeMember` deletes the membership, the person's enrolments and guardian links in that organisation. Admins remove people (owners remove admins; the owner can't be removed). Devices and class-code sessions may remove themselves (device "Remove", or signing out of a code session). Logins that belong to the organisation (device, anonymous, managed) are deleted from Firebase Auth when they have no memberships left; a person's own full account is never deleted.
+**Progress records are kept** for now (school records). Retention and deletion of a learner's progress after they leave must be decided with the school and a privacy lawyer before production (POPIA), see `security-and-popia.md`.
+

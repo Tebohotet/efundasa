@@ -117,8 +117,27 @@ await db.doc('joinCodes/LABSPC22').set({
   expiresAt: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000), maxUses: 100, uses: 0, active: true,
 });
 
+// Student-number account (no email): school code "sunrise", student number 2026001.
+const studentUid = await ensureUser({ email: '2026001.sunrise@students.efundasa.com', name: 'Sipho Ndlovu' });
+await auth.updateUser(studentUid, { emailVerified: false });
+await db.doc(`orgs/${ORG}/members/${studentUid}`).set({
+  uid: studentUid, role: 'learner', status: 'active', displayName: 'Sipho Ndlovu', isMinor: true, grade: '12',
+  accountType: 'managed', joinedVia: 'studentNumber', studentNumber: '2026001', joinedAt: now, updatedAt: now,
+});
+await db.doc(`orgs/${ORG}/enrollments/maths12_${studentUid}`).set({
+  courseId: 'maths12', learnerUid: studentUid, enrolledBy: uids.admin, enrolledAt: now,
+});
+
+// Invite for a new teacher: create any account in the app, then type NVTE-TCH2.
+await db.doc('invites/NVTETCH2').set({
+  orgId: ORG, role: 'teacher', displayName: 'Ms Naidoo (invited)', isMinor: false, status: 'pending',
+  createdBy: uids.admin, createdAt: now, expiresAt: new Date(Date.now() + 365 * 24 * 60 * 60 * 1000),
+});
+
 console.log('Seeded demo data. Logins (password Demo-Pass-2026):');
 for (const p of people) console.log(`  ${p.role.padEnd(8)} ${p.email}`);
 console.log('No-login class code: MATH-KZN7 (Mathematics Grade 12)');
 console.log('Classroom device code: LABS-PC22 (both Grade 12 courses)');
+console.log('Student number login: school code sunrise, student number 2026001, password Demo-Pass-2026');
+console.log('Teacher invite code: NVTE-TCH2 (create an account in the app first)');
 process.exit(0);

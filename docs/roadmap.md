@@ -7,8 +7,8 @@ Rule: a phase is finished only when its features work end-to-end on Android, iOS
 2. Flutter app skeleton: login, choose organisation, role-based home screen. **(Step 2, written; to be verified on your machine)**
 3. People and sign-in (Step 3):
    - **3a. Class codes for no-login learners, classroom device mode, Cloud Functions foundation. (written)**
-   - 3b. Invites (email / phone / invite code), per-organisation sign-in settings, Google and Microsoft sign-in, student-number accounts.
-   - 3c. Admin screens: invite people, enrol learners, link parents with consent; link an anonymous learner to a real login.
+   - **3b. Invites (email / phone / invite code), per-organisation sign-in settings, Google and Microsoft sign-in, student-number accounts, remove people/devices. (written)**
+   - 3c. Admin screens: enrol learners in courses, link existing parents to learners, suspend/edit people; link an anonymous learner to a real login.
    - Later in this area: Facebook, phone (SMS), SAML/on-premises AD, WhatsApp invite links.
 4. Teacher: create courses and lessons (text, PDF, video, link, live meeting link), publish.
 5. Learner: my courses, lesson viewer, download for offline, mark complete (works offline).

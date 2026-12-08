@@ -6,3 +6,6 @@
 import './config';
 
 export { createJoinCode, joinWithCode, revokeJoinCode } from './joinCodes/joinCodes';
+export { acceptInvite, acceptMyInvites, createInvite, revokeInvite } from './invites/invites';
+export { createManagedLearner, resetManagedPassword } from './accounts/managed';
+export { removeMember } from './members/removeMember';

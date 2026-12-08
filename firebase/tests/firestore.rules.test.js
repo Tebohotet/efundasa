@@ -429,3 +429,47 @@ describe('class codes (written only by Cloud Functions)', () => {
     await assertSucceeds(updateDoc(doc(as('admin1'), `orgs/${ORG}/members/anon1`), { status: 'suspended' }));
   });
 });
+
+describe('invites and sign-in settings (Step 3b)', () => {
+  const seedInvite = () => env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), 'invites/INVTXXX2'), {
+    orgId: ORG, role: 'teacher', displayName: 'Ms New', email: 'new@demo.test', isMinor: false,
+    status: 'pending', createdBy: 'admin1',
+  }));
+
+  test('admins of the organisation read and list invites', async () => {
+    await seedInvite();
+    await assertSucceeds(getDoc(doc(as('admin1'), 'invites/INVTXXX2')));
+    await assertSucceeds(getDoc(doc(as('owner1'), 'invites/INVTXXX2')));
+    await assertSucceeds(getDocs(query(collection(as('admin1'), 'invites'), where('orgId', '==', ORG))));
+  });
+
+  test('teachers, learners and outsiders cannot read invites', async () => {
+    await seedInvite();
+    await assertFails(getDoc(doc(as('teacher1'), 'invites/INVTXXX2')));
+    await assertFails(getDoc(doc(as('learner1'), 'invites/INVTXXX2')));
+    await assertFails(getDocs(query(collection(as('outsider'), 'invites'), where('orgId', '==', ORG))));
+  });
+
+  test('nobody writes invites from the app', async () => {
+    await seedInvite();
+    await assertFails(setDoc(doc(as('admin1'), 'invites/NEWNVT22'), { orgId: ORG, role: 'teacher' }));
+    await assertFails(updateDoc(doc(as('admin1'), 'invites/INVTXXX2'), { status: 'accepted' }));
+  });
+
+  test('admin can edit a student-number learner but not how the account was made', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), `orgs/${ORG}/members/managed1`), {
+      uid: 'managed1', role: 'learner', status: 'active', displayName: 'Sipho', isMinor: true,
+      accountType: 'managed', joinedVia: 'studentNumber', studentNumber: 'S001',
+    }));
+    const ref = doc(as('admin1'), `orgs/${ORG}/members/managed1`);
+    await assertSucceeds(updateDoc(ref, { displayName: 'Sipho M', grade: '9' }));
+    await assertFails(updateDoc(ref, { studentNumber: 'S999' }));
+    await assertFails(updateDoc(ref, { accountType: 'full' }));
+  });
+
+  test('admin saves sign-in settings; teacher cannot', async () => {
+    const settings = { settings: { auth: { methods: ['microsoft.com', 'classCode'], allowedEmailDomains: ['sunrise.co.za'] } } };
+    await assertSucceeds(updateDoc(doc(as('admin1'), `orgs/${ORG}`), settings));
+    await assertFails(updateDoc(doc(as('teacher1'), `orgs/${ORG}`), settings));
+  });
+});
