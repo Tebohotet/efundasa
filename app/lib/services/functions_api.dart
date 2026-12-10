@@ -173,7 +173,7 @@ class FunctionsApi {
 
   /// Removes someone from the organisation. Leave [uid] out to remove yourself (devices and code sessions only).
   Future<void> removeMember({required String orgId, String? uid}) =>
-      _call('removeMember', {'orgId': orgId, if (uid != null) 'uid': uid});
+      _call('removeMember', {'orgId': orgId, 'uid': ?uid});
 }
 
 class CreatedInvite {
