@@ -2,7 +2,7 @@
 
 The single place for where eFundaSA stands. Updated with every step and pushed to GitHub with it.
 
-Last updated: 2026-12-12 (Step 3c written)
+Last updated: 2026-12-12 (Step 3c verified)
 
 ## Where we are
 
@@ -11,14 +11,12 @@ Last updated: 2026-12-12 (Step 3c written)
 - **Step 2:** Flutter app shell and screens for each role (admin, teacher, learner, parent).
 - **Step 3a:** class codes, classroom device mode, Cloud Functions foundation.
 - **Step 3b:** invites, sign-in settings, student-number accounts, removing people and devices. Google and Microsoft buttons are in, but only tested against the emulator.
-- **Tests (3b):** 11 unit, 64 rules and 38 function tests all pass, and `flutter analyze` is clean.
-
-**Written, waiting for tests on Teboho's machine:**
 - **Step 3c:** enrol/unenrol learners (one, or many filtered by grade), link/unlink parents with consent, edit name/grade, suspend/reactivate. All through Cloud Functions with an audit entry (D25). Teachers manage learners of their own courses.
+- **Tests:** 11 unit, 64 rules and 46 function tests all pass, and `flutter analyze` is clean (2026-12-12, commit 24836c0).
 
 ## The plan
 
-**Step 3c: managing people (written, testing)**
+**Step 3c: managing people (done)**
 - Enrol and unenrol learners in courses (one learner, or a whole grade at once).
 - Link an existing parent to an existing learner, with consent.
 - Suspend or reactivate a person, and edit their name or grade.

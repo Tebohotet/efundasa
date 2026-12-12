@@ -39,7 +39,7 @@ efundasa/
 ## Step 2 status: app skeleton
 - [x] Flutter code: login, organisation picker, home per role (`app/`)
 - [x] Demo data for the emulators (`firebase/tests/seed-emulator.js`)
-- [ ] Verified on your machine: follow the checklist in `app/README.md`
+- [x] Verified on your machine
 
 ## One-time setup on your machine
 
@@ -93,7 +93,7 @@ The first Storage deploy asks permission for Storage rules to read Firestore (cr
 - [x] Cloud Functions project (`firebase/functions`): createJoinCode, revokeJoinCode, joinWithCode
 - [x] Rules + tests for class codes; 16 function tests, 6 unit tests
 - [x] App: "I have a class code", class-code panel for teachers/admins
-- [ ] Verified on your machine
+- [x] Verified on your machine
 
 ## Step 3b status: invites, sign-in options, student numbers
 - [x] Functions: createInvite, revokeInvite, acceptInvite, acceptMyInvites, createManagedLearner, resetManagedPassword, removeMember; sign-in policy checked in joinWithCode too
@@ -101,12 +101,12 @@ The first Storage deploy asks permission for Storage rules to read Firestore (cr
 - [x] Tests: functions.accounts.test.js (new), rules tests for invites/settings, unit tests for sign-in policy
 - [x] App: Email / Student number login, Google + Microsoft buttons (web, Android, iOS, macOS), Create account, invite code, email confirmation, admin People (Add, member actions, pending invites), Sign-in tab
 - [x] Fixes: device "Remove" and code-session sign-out now remove the membership; class-code spinner
-- [ ] Verified on your machine
+- [x] Verified on your machine
 - [ ] Google / Microsoft on a real project (needs provider setup in Firebase console; Microsoft needs an Azure app registration)
 
 ## Step 3c status: managing people
 - [x] Functions: setEnrollments, linkGuardian, unlinkGuardian, updateMember (all audited)
 - [x] Tests: functions.people.test.js
 - [x] App: course "Learners" sheet (enrol many by grade, remove), person sheet (edit, suspend, courses, parents/children, reset password, remove)
-- [ ] Verified on your machine
+- [x] Verified on your machine (11 unit, 64 rules, 46 function tests; analyze clean)
 
