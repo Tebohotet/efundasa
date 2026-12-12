@@ -144,3 +144,9 @@ The Step 2 app uses plain Flutter (StreamBuilder, setState) and three Firebase p
 **Decision:** `removeMember` deletes the membership, the person's enrolments and guardian links in that organisation. Admins remove people (owners remove admins; the owner can't be removed). Devices and class-code sessions may remove themselves (device "Remove", or signing out of a code session). Logins that belong to the organisation (device, anonymous, managed) are deleted from Firebase Auth when they have no memberships left; a person's own full account is never deleted.
 **Progress records are kept** for now (school records). Retention and deletion of a learner's progress after they leave must be decided with the school and a privacy lawyer before production (POPIA), see `security-and-popia.md`.
 
+
+## D24. The real Firebase project uses the Blaze plan (2026-12-12)
+
+**Decision:** The dev and production projects use the Blaze (pay-as-you-go) plan, so Cloud Functions can be deployed.
+**Why:** Invites, class codes, student-number accounts and removing people all run in Cloud Functions; they cannot be deployed on the free plan.
+**Safety:** set a budget alert under Billing as soon as each project is created; keep functions at max 10 instances (D18). Prices are not written here: check Firebase's pricing page when the projects are created.

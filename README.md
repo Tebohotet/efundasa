@@ -5,6 +5,8 @@ Many organisations share one deployment. Each organisation keeps its own content
 
 Owner: Teboho Teisi
 
+**Where we are and what's next:** [docs/status.md](docs/status.md)
+
 ## Repository layout
 
 ```
