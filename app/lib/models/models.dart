@@ -308,12 +308,14 @@ class GuardianLink {
     required this.learnerUid,
     required this.learnerDisplayName,
     required this.relationship,
+    this.consentGiven = false,
   });
 
   final String parentUid;
   final String learnerUid;
   final String learnerDisplayName;
   final String relationship;
+  final bool consentGiven;
 
   factory GuardianLink.fromDoc(DocumentSnapshot<Json> doc) {
     final d = doc.data() ?? const {};
@@ -322,6 +324,7 @@ class GuardianLink {
       learnerUid: _str(d, 'learnerUid'),
       learnerDisplayName: _str(d, 'learnerDisplayName', '(child)'),
       relationship: _str(d, 'relationship'),
+      consentGiven: d['consentGiven'] == true,
     );
   }
 }

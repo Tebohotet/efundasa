@@ -48,7 +48,7 @@ export async function requireCourseEditor(orgId: string, uid: string, courseIds:
     const course = await db.doc(`orgs/${orgId}/courses/${courseId}`).get();
     const teacherIds = (course.get('teacherIds') as string[] | undefined) ?? [];
     if (!course.exists || !teacherIds.includes(uid)) {
-      throw new HttpsError('permission-denied', 'You can only create codes for your own courses.');
+      throw new HttpsError('permission-denied', 'You can only do this for courses you teach.');
     }
   }
 }

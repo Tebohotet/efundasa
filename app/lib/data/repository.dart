@@ -116,4 +116,20 @@ class Repository {
       'updatedAt': FieldValue.serverTimestamp(),
     });
   }
+
+  /// Learners enrolled in one course (staff).
+  Stream<List<Enrollment>> watchCourseEnrollments(String orgId, String courseId) {
+    return _org(orgId, 'enrollments')
+        .where('courseId', isEqualTo: courseId)
+        .snapshots()
+        .map((s) => s.docs.map(Enrollment.fromDoc).toList());
+  }
+
+  /// Parent links of one learner (admins).
+  Stream<List<GuardianLink>> watchLinksOfLearner(String orgId, String learnerUid) {
+    return _org(orgId, 'guardianLinks')
+        .where('learnerUid', isEqualTo: learnerUid)
+        .snapshots()
+        .map((s) => s.docs.map(GuardianLink.fromDoc).toList());
+  }
 }

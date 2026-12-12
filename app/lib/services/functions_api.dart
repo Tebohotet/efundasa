@@ -174,6 +174,51 @@ class FunctionsApi {
   /// Removes someone from the organisation. Leave [uid] out to remove yourself (devices and code sessions only).
   Future<void> removeMember({required String orgId, String? uid}) =>
       _call('removeMember', {'orgId': orgId, 'uid': ?uid});
+
+  /// Edit a person: name, grade (empty string clears it), or status ('active' / 'suspended').
+  Future<void> updateMember({
+    required String orgId,
+    required String uid,
+    String? displayName,
+    String? grade,
+    String? status,
+  }) =>
+      _call('updateMember', {
+        'orgId': orgId,
+        'uid': uid,
+        'displayName': ?displayName,
+        'grade': ?grade,
+        'status': ?status,
+      });
+
+  // ---------- enrolments and parents (Step 3c) ----------
+
+  /// Adds and/or removes learners on one course (admins, or teachers of the course).
+  Future<void> setEnrollments({
+    required String orgId,
+    required String courseId,
+    List<String> add = const [],
+    List<String> remove = const [],
+  }) =>
+      _call('setEnrollments', {'orgId': orgId, 'courseId': courseId, 'add': add, 'remove': remove});
+
+  Future<void> linkGuardian({
+    required String orgId,
+    required String parentUid,
+    required String learnerUid,
+    required String relationship,
+    required bool consentGiven,
+  }) =>
+      _call('linkGuardian', {
+        'orgId': orgId,
+        'parentUid': parentUid,
+        'learnerUid': learnerUid,
+        'relationship': relationship,
+        'consentGiven': consentGiven,
+      });
+
+  Future<void> unlinkGuardian({required String orgId, required String parentUid, required String learnerUid}) =>
+      _call('unlinkGuardian', {'orgId': orgId, 'parentUid': parentUid, 'learnerUid': learnerUid});
 }
 
 class CreatedInvite {

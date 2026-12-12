@@ -104,3 +104,9 @@ The first Storage deploy asks permission for Storage rules to read Firestore (cr
 - [ ] Verified on your machine
 - [ ] Google / Microsoft on a real project (needs provider setup in Firebase console; Microsoft needs an Azure app registration)
 
+## Step 3c status: managing people
+- [x] Functions: setEnrollments, linkGuardian, unlinkGuardian, updateMember (all audited)
+- [x] Tests: functions.people.test.js
+- [x] App: course "Learners" sheet (enrol many by grade, remove), person sheet (edit, suspend, courses, parents/children, reset password, remove)
+- [ ] Verified on your machine
+

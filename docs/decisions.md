@@ -150,3 +150,10 @@ The Step 2 app uses plain Flutter (StreamBuilder, setState) and three Firebase p
 **Decision:** The dev and production projects use the Blaze (pay-as-you-go) plan, so Cloud Functions can be deployed.
 **Why:** Invites, class codes, student-number accounts and removing people all run in Cloud Functions; they cannot be deployed on the free plan.
 **Safety:** set a budget alert under Billing as soon as each project is created; keep functions at max 10 instances (D18). Prices are not written here: check Firebase's pricing page when the projects are created.
+
+## D25. Changes to people go through Cloud Functions, with an audit entry (2026-12-12)
+
+**Decision:** Enrolling/unenrolling (`setEnrollments`), linking/unlinking parents (`linkGuardian`, `unlinkGuardian`) and editing/suspending people (`updateMember`) are Cloud Functions. Each one checks roles, validates input and writes the audit log. The app uses only these.
+**Why:** Schools must be able to see who enrolled, linked, renamed or suspended a learner (POPIA, and ISO 27001 later). Security rules cannot write an audit log; functions can.
+**Rules:** the security rules for these collections stay as a second line of defence (tested). A later clean-up can make them server-only once nothing else writes there.
+**Limits:** up to 200 learners per enrolment call (the app splits bigger lists). Teachers can enrol learners only in courses they teach.

@@ -8,6 +8,8 @@ import '../../models/models.dart';
 import '../../services/functions_api.dart';
 import '../../widgets/async_views.dart';
 import '../codes/course_codes_sheet.dart';
+import '../courses/course_learners_sheet.dart';
+import '../people/member_sheet.dart';
 import '../people/people_dialogs.dart';
 import '../settings/sign_in_settings.dart';
 
@@ -39,6 +41,7 @@ class AdminHome extends StatelessWidget {
                             _CourseTile(
                               course: c,
                               onCodes: () => showCourseCodes(context, orgId: orgId, course: c, repo: repo),
+                              onLearners: () => showCourseLearners(context, orgId: orgId, course: c, repo: repo),
                             ),
                         ]),
                 ),
@@ -126,7 +129,8 @@ class _PeopleTabState extends State<_PeopleTab> {
     }
   }
 
-  bool _canRemove(Membership m) =>
+  /// Mirrors the server: nobody manages themself or the owner; only an owner manages admins.
+  bool _canManage(Membership m) =>
       m.uid != widget.me.uid && m.role != Roles.owner && (m.role != Roles.admin || _isOwner);
 
   @override
@@ -144,7 +148,17 @@ class _PeopleTabState extends State<_PeopleTab> {
           return ListView(
             padding: const EdgeInsets.only(bottom: 88),
             children: [
-              _PeopleList(members: members, onTap: (m) => showMemberSheet(context, member: m, canRemove: _canRemove(m))),
+              _PeopleList(
+                members: members,
+                onTap: (m) => showMemberSheet(
+                  context,
+                  member: m,
+                  canManage: _canManage(m),
+                  repo: widget.repo,
+                  everyone: members,
+                  courses: _latestCourses,
+                ),
+              ),
               StreamBuilder<List<Invite>>(
                 stream: _invites,
                 builder: (context, snap) => _InviteList(invites: snap.data ?? const []),
@@ -263,10 +277,11 @@ class _PeopleList extends StatelessWidget {
 }
 
 class _CourseTile extends StatelessWidget {
-  const _CourseTile({required this.course, required this.onCodes});
+  const _CourseTile({required this.course, required this.onCodes, required this.onLearners});
 
   final Course course;
   final VoidCallback onCodes;
+  final VoidCallback onLearners;
 
   @override
   Widget build(BuildContext context) {
@@ -281,6 +296,7 @@ class _CourseTile extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Chip(label: Text(course.status)),
+          IconButton(tooltip: 'Learners', icon: const Icon(Icons.groups_outlined), onPressed: onLearners),
           IconButton(tooltip: 'Class codes', icon: const Icon(Icons.key_rounded), onPressed: onCodes),
         ],
       ),

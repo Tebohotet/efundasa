@@ -9,3 +9,4 @@ export { createJoinCode, joinWithCode, revokeJoinCode } from './joinCodes/joinCo
 export { acceptInvite, acceptMyInvites, createInvite, revokeInvite } from './invites/invites';
 export { createManagedLearner, resetManagedPassword } from './accounts/managed';
 export { removeMember } from './members/removeMember';
+export { linkGuardian, setEnrollments, unlinkGuardian, updateMember } from './people/people';
