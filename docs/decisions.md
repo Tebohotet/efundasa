@@ -193,3 +193,8 @@ The Step 2 app uses plain Flutter (StreamBuilder, setState) and three Firebase p
 - The rules let any teacher of an organisation read all its progress; the app shows teachers only their own courses. Tighten the rules if a school asks for strict separation between teachers.
 - CSV uses commas and whole-number percentages. If Excel on a South African regional setting puts everything in one column, use Data → Text to Columns (or we switch to semicolons).
 - PDF reports come later, together with term reports.
+
+## D30. Two Firebase projects: dev and prod (2026-12-13)
+
+**Decision:** `efundasa-dev` for testing with made-up data and `efundasa-prod` for real organisations, both in africa-south1 on the Blaze plan. The app picks one at build time with `--dart-define=APP_ENV=dev|prod` (default dev, so a build never reaches real data by accident) and shows a **TEST** label on dev. Real organisations are created with `firebase/tests/admin-create-org.js` (service-account key kept outside the repo). Step-by-step: `docs/deploy.md`.
+**Why:** real children's data (POPIA) never mixes with test data, and changes are tried on dev first.

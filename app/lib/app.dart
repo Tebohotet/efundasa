@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'brand.dart';
+import 'config/env.dart';
 import 'features/auth/auth_gate.dart';
 
 class EFundaSAApp extends StatelessWidget {
@@ -20,6 +21,10 @@ class EFundaSAApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Brand.blue, brightness: Brightness.dark),
       ),
       home: const AuthGate(),
+      // A clear corner label on the test system, so nobody enters real learners there by mistake.
+      builder: (context, child) => Env.isProd || Env.useEmulators
+          ? child!
+          : Banner(message: 'TEST', location: BannerLocation.topEnd, child: child!),
     );
   }
 }

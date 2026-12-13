@@ -2,7 +2,7 @@
 
 The single place for where eFundaSA stands. Updated with every step and pushed to GitHub with it.
 
-Last updated: 2026-12-13 (Step 7 verified)
+Last updated: 2026-12-13 (Step 8 prepared)
 
 ## Where we are
 
@@ -17,6 +17,9 @@ Last updated: 2026-12-13 (Step 7 verified)
 - **Step 6:** parents see each linked child's courses with "x of y lessons completed", last activity, and a lesson-by-lesson page with completion dates (D28). Course outline kept by a Cloud Function trigger.
 - **Step 7:** reports. Course report (every learner: progress, last active, filter inactive 7+ days, sort), learner report (all courses), admin Reports tab (learners, active this week, courses, devices, one line per course), CSV export for Excel (D29). Uses file_saver 0.4.
 - **Tests:** 11 unit, 81 rules (73 Firestore + 8 Storage) and 48 function tests all pass, and `flutter analyze` is clean (2026-12-13).
+
+**Prepared, waiting for Teboho (Firebase console and deploy):**
+- **Step 8:** two projects (dev, prod) in africa-south1 on Blaze (D30); app switches with `APP_ENV`; organisation setup script; web hosting; Windows and Android builds; pilot checklist. Follow `docs/deploy.md`.
 
 ## The plan
 
@@ -40,7 +43,7 @@ Last updated: 2026-12-13 (Step 7 verified)
 **Step 7: reports (done)**
 - Progress per course and per learner for teachers and admins.
 
-**Step 8: pilot (next)**
+**Step 8: pilot (prepared: follow docs/deploy.md)**
 - Real Firebase project in Johannesburg (africa-south1) on the Blaze plan, deploy, and try it with the independent school on their PCs and tablets.
 
 **Later phases** (everything the old system had, see `old-system-features.md`):

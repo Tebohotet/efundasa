@@ -135,3 +135,11 @@ The first Storage deploy asks permission for Storage rules to read Firestore (cr
 - [x] Rules tests: staff read the organisation; learners and parents do not
 - [x] Verified on your machine (81 rules tests; analyze clean)
 
+## Step 8 status: pilot
+- [x] Prepared: `docs/deploy.md`, dev/prod switch (`APP_ENV`), TEST label on dev, `npm run create-org`, web hosting config
+- [ ] Firebase projects created (dev, prod), Blaze + budget alert
+- [ ] `flutterfire configure` for dev and prod
+- [ ] Deployed to dev and tested
+- [ ] Deployed to prod; pilot school created
+- [ ] Pilot day done
+

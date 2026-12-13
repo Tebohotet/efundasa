@@ -6,7 +6,8 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 
 import '../config/env.dart';
-import '../firebase_options.dart';
+import '../firebase_options_dev.dart' as dev;
+import '../firebase_options_prod.dart' as prod;
 
 /// Starts Firebase, turns on the offline cache and, in emulator mode,
 /// points Auth, Firestore, Functions and Storage at the local emulators.
@@ -14,7 +15,9 @@ Future<void> initFirebase() async {
   if (Env.useEmulators) {
     await Firebase.initializeApp(options: _emulatorOptions());
   } else {
-    await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+    await Firebase.initializeApp(
+      options: Env.isProd ? prod.DefaultFirebaseOptions.currentPlatform : dev.DefaultFirebaseOptions.currentPlatform,
+    );
   }
 
   // Offline cache: everything a user has opened stays readable without data,
