@@ -72,18 +72,25 @@ for (const c of courses) {
     title: c.title, description: `${c.subject} for Grade 12 learners (demo).`, status: 'published',
     teacherIds: [uids.teacher], createdBy: uids.teacher,
     caps: { phase: 'FET', grade: '12', subject: c.subject, term: '1' },
+    // Normally kept by the onLessonWritten function; written here so a re-seed always has it.
+    outline: [
+      { id: `${c.id}-l1`, title: 'Welcome', type: 'text' },
+      { id: `${c.id}-l2`, title: 'Live revision class', type: 'live' },
+      { id: `${c.id}-l3`, title: 'Watch: introduction video', type: 'link' },
+    ],
+    lessonCount: 3,
     createdAt: now, updatedAt: now,
   });
-  await db.doc(`orgs/${ORG}/courses/${c.id}/lessons/l1`).set({
+  await db.doc(`orgs/${ORG}/courses/${c.id}/lessons/${c.id}-l1`).set({
     title: 'Welcome', order: 1, type: 'text',
     body: `# Welcome to ${c.title}\n\nThis is a demo text lesson.`,
     downloadable: true, status: 'published', createdAt: now, updatedAt: now,
   });
-  await db.doc(`orgs/${ORG}/courses/${c.id}/lessons/l3`).set({
+  await db.doc(`orgs/${ORG}/courses/${c.id}/lessons/${c.id}-l3`).set({
     title: 'Watch: introduction video', order: 3, type: 'link', externalUrl: 'https://www.youtube.com/',
     downloadable: false, status: 'published', createdAt: now, updatedAt: now,
   });
-  await db.doc(`orgs/${ORG}/courses/${c.id}/lessons/l2`).set({
+  await db.doc(`orgs/${ORG}/courses/${c.id}/lessons/${c.id}-l2`).set({
     title: 'Live revision class', order: 2, type: 'live', meetingUrl: 'https://meet.google.com/',
     downloadable: false, status: 'published', createdAt: now, updatedAt: now,
   });
@@ -96,8 +103,16 @@ for (const [course, learner] of [['maths12', 'learner'], ['physci12', 'learner']
   });
 }
 
-await db.doc(`orgs/${ORG}/progress/${uids.learner}_l1`).set({
-  learnerUid: uids.learner, courseId: 'maths12', lessonId: 'l1', completed: true, completedAt: now, updatedAt: now,
+// Lesson ids from older seeds (l1..l3) were the same in both courses; remove them and their progress.
+for (const c of courses) {
+  for (const old of ['l1', 'l2', 'l3']) await db.doc(`orgs/${ORG}/courses/${c.id}/lessons/${old}`).delete();
+}
+for (const who of ['learner', 'learner2']) {
+  for (const old of ['l1', 'l2', 'l3']) await db.doc(`orgs/${ORG}/progress/${uids[who]}_${old}`).delete();
+}
+
+await db.doc(`orgs/${ORG}/progress/${uids.learner}_maths12-l1`).set({
+  learnerUid: uids.learner, courseId: 'maths12', lessonId: 'maths12-l1', completed: true, completedAt: now, updatedAt: now,
 });
 
 // Mrs Mokoena is Thabo's mother (not Lerato's).

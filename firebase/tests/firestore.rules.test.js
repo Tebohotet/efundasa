@@ -498,3 +498,24 @@ describe('learner course view (Step 5)', () => {
   });
 });
 
+describe('course outline (Step 6)', () => {
+  test('the app cannot write the outline; teachers still edit a course that has one', async () => {
+    await env.withSecurityRulesDisabled((ctx) => setDoc(doc(ctx.firestore(), `orgs/${ORG}/courses/out1`), {
+      title: 'Out', status: 'published', teacherIds: ['teacher1'], createdBy: 'teacher1',
+      outline: [{ id: 'l1', title: 'L1', type: 'text' }], lessonCount: 1,
+    }));
+    const ref = doc(as('teacher1'), `orgs/${ORG}/courses/out1`);
+    await assertSucceeds(updateDoc(ref, { title: 'Out 2' }));
+    await assertFails(updateDoc(ref, { lessonCount: 5 }));
+    await assertFails(updateDoc(ref, { outline: [] }));
+    await assertFails(setDoc(doc(as('teacher1'), `orgs/${ORG}/courses/out2`), {
+      title: 'New', status: 'draft', teacherIds: ['teacher1'], createdBy: 'teacher1', lessonCount: 3,
+    }));
+  });
+
+  test('a parent reads a published course (with its outline) but not its lessons', async () => {
+    await assertSucceeds(getDoc(doc(as('parent1'), `orgs/${ORG}/courses/${COURSE}`)));
+    await assertFails(getDocs(query(collection(as('parent1'), `orgs/${ORG}/courses/${COURSE}/lessons`), where('status', '==', 'published'))));
+  });
+});
+

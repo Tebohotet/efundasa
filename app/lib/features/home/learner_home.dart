@@ -38,6 +38,7 @@ class LearnerCourses extends StatefulWidget {
     required this.heading,
     this.shrinkWrap = false,
     this.onOpen,
+    this.showLastActivity = false,
   });
 
   final String orgId;
@@ -46,8 +47,11 @@ class LearnerCourses extends StatefulWidget {
   final String heading;
   final bool shrinkWrap;
 
-  /// Set for learners; left out for parents (they cannot open lessons).
+  /// What tapping a course does: the lesson viewer for learners, the progress page for parents.
   final void Function(Course course)? onOpen;
+
+  /// Parents see when the child last did something in each course.
+  final bool showLastActivity;
 
   @override
   State<LearnerCourses> createState() => _LearnerCoursesState();
@@ -69,8 +73,16 @@ class _LearnerCoursesState extends State<LearnerCourses> {
           if (enrollments.isEmpty) {
             return const EmptyMessage(icon: Icons.menu_book, text: 'Not enrolled in any courses yet.');
           }
-          int doneIn(String courseId) =>
-              progress.where((p) => p.courseId == courseId && p.completed).length;
+          Set<String> doneIn(String courseId) =>
+              progress.where((p) => p.courseId == courseId && p.completed).map((p) => p.lessonId).toSet();
+          DateTime? lastIn(String courseId) {
+            DateTime? last;
+            for (final p in progress.where((p) => p.courseId == courseId)) {
+              final t = p.updatedAt;
+              if (t != null && (last == null || t.isAfter(last))) last = t;
+            }
+            return last;
+          }
           return ListView(
             shrinkWrap: widget.shrinkWrap,
             physics: widget.shrinkWrap ? const NeverScrollableScrollPhysics() : null,
@@ -82,7 +94,8 @@ class _LearnerCoursesState extends State<LearnerCourses> {
                   orgId: widget.orgId,
                   courseId: e.courseId,
                   repo: widget.repo,
-                  completedLessons: doneIn(e.courseId),
+                  completedLessonIds: doneIn(e.courseId),
+                  lastActivity: widget.showLastActivity ? lastIn(e.courseId) : null,
                   onOpen: widget.onOpen,
                 ),
             ],

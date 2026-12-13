@@ -121,5 +121,11 @@ The first Storage deploy asks permission for Storage rules to read Firestore (cr
 - [x] Rules tests: learner lists published lessons in order; marks complete
 - [x] New packages: flutter_markdown_plus, pdfrx, media_kit, media_kit_video, media_kit_libs_video, path_provider, http
 - [x] Index: lessons status + order
+- [x] Verified on your machine (76 rules tests; analyze clean; learner view tested in Chrome)
+
+## Step 6 status: parents
+- [x] Function: onLessonWritten keeps the course outline and lesson count (D28)
+- [x] App: parent home (children, courses, x of y, last active), child course page (lessons with ticks and dates)
+- [x] Tests: functions.content.test.js; rules tests for the outline
 - [ ] Verified on your machine
 

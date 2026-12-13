@@ -278,6 +278,8 @@ class Course {
     required this.teacherIds,
     this.createdBy = '',
     this.caps = const Caps(),
+    this.outline = const [],
+    this.lessonCount,
   });
 
   final String id;
@@ -289,6 +291,13 @@ class Course {
   final List<String> teacherIds;
   final String createdBy;
   final Caps caps;
+
+  /// Published lessons (id, title, type), kept up to date by a Cloud Function. Parents use it
+  /// because they may not open lessons.
+  final List<OutlineItem> outline;
+
+  /// Number of published lessons; null until the server has filled it in.
+  final int? lessonCount;
 
   String? get capsGrade => caps.grade;
   String? get capsSubject => caps.subject;
@@ -306,8 +315,26 @@ class Course {
       teacherIds: (d['teacherIds'] as List?)?.whereType<String>().toList() ?? const [],
       createdBy: _str(d, 'createdBy'),
       caps: Caps.fromMap(d['caps']),
+      outline: (d['outline'] as List?)
+              ?.whereType<Map>()
+              .map((m) => OutlineItem(
+                    id: '${m['id'] ?? ''}',
+                    title: '${m['title'] ?? ''}',
+                    type: '${m['type'] ?? 'text'}',
+                  ))
+              .toList() ??
+          const [],
+      lessonCount: d['lessonCount'] is int ? d['lessonCount'] as int : null,
     );
   }
+}
+
+/// One published lesson in a course outline.
+class OutlineItem {
+  const OutlineItem({required this.id, required this.title, required this.type});
+  final String id;
+  final String title;
+  final String type;
 }
 
 /// Lesson types, exactly as stored and checked by firestore.rules.
@@ -400,11 +427,13 @@ class Enrollment {
 
 /// orgs/{orgId}/progress/{learnerUid}_{lessonId}
 class Progress {
-  Progress({required this.courseId, required this.lessonId, required this.completed});
+  Progress({required this.courseId, required this.lessonId, required this.completed, this.completedAt, this.updatedAt});
 
   final String courseId;
   final String lessonId;
   final bool completed;
+  final DateTime? completedAt;
+  final DateTime? updatedAt;
 
   factory Progress.fromDoc(DocumentSnapshot<Json> doc) {
     final d = doc.data() ?? const {};
@@ -412,6 +441,8 @@ class Progress {
       courseId: _str(d, 'courseId'),
       lessonId: _str(d, 'lessonId'),
       completed: d['completed'] == true,
+      completedAt: d['completedAt'] is Timestamp ? (d['completedAt'] as Timestamp).toDate() : null,
+      updatedAt: d['updatedAt'] is Timestamp ? (d['updatedAt'] as Timestamp).toDate() : null,
     );
   }
 }

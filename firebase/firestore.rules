@@ -148,7 +148,8 @@ service cloud.firestore {
       match /courses/{courseId} {
         function validCourse() {
           let d = request.resource.data;
-          return onlyKeys(['title', 'description', 'status', 'teacherIds', 'createdBy', 'caps', 'price', 'createdAt', 'updatedAt'])
+          return onlyKeys(['title', 'description', 'status', 'teacherIds', 'createdBy', 'caps', 'price', 'createdAt', 'updatedAt',
+                           'outline', 'lessonCount'])
             && isString(d.title, 1, 200)
             && (!('description' in d) || isString(d.description, 0, 5000))
             && d.status in ['draft', 'published', 'archived']
@@ -165,7 +166,9 @@ service cloud.firestore {
               && ((isLearner(orgId) && isEnrolled(orgId, courseId, uid()))
                   || isParent(orgId)));
 
+        // The lesson outline is kept up to date by a Cloud Function (content/outline.ts); the app never writes it.
         allow create: if validCourse()
+          && !request.resource.data.keys().hasAny(['outline', 'lessonCount'])
           && (isAdmin(orgId)
               || (hasRole(orgId, ['teacher'])
                   && request.resource.data.createdBy == uid()
@@ -173,6 +176,7 @@ service cloud.firestore {
 
         allow update: if validCourse()
           && unchanged('createdBy')
+          && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['outline', 'lessonCount'])
           && (isAdmin(orgId)
               || (hasRole(orgId, ['teacher'])
                   && uid() in resource.data.teacherIds

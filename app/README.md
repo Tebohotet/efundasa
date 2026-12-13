@@ -153,3 +153,8 @@ On Windows desktop, pdfrx needs Developer Mode on (Settings → System → For d
 2. Sign in as learner (`learner@demo.test`) or with the device code `LABS-PC22`. Tap **Mathematics Grade 12**.
 3. Open each lesson: text, PDF, video, link (opens the browser), live class (Join). Use **Complete and next**; the ticks and the "x of y lessons completed" line update.
 4. Windows/Android: tap the download icon (or **Save … for offline use**), stop the emulators, and open the PDF/video again: it still opens. Web streams only.
+
+## Step 6: try the parent view (emulator)
+1. Start the emulators and run `npm run seed` (the seed now also fills each course's lesson outline through the new function).
+2. As learner (`learner@demo.test`), complete one or two lessons in Mathematics Grade 12.
+3. Sign in as parent (`parent@demo.test`). Under **My children** you see Thabo's courses with "x of y lessons completed" and "last active today". Tap a course: every lesson with a tick and the date it was completed.

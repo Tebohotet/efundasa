@@ -10,3 +10,4 @@ export { acceptInvite, acceptMyInvites, createInvite, revokeInvite } from './inv
 export { createManagedLearner, resetManagedPassword } from './accounts/managed';
 export { removeMember } from './members/removeMember';
 export { linkGuardian, setEnrollments, unlinkGuardian, updateMember } from './people/people';
+export { onLessonWritten } from './content/outline';

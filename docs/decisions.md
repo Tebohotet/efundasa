@@ -177,3 +177,9 @@ The Step 2 app uses plain Flutter (StreamBuilder, setState) and three Firebase p
 - Windows builds with `pdfrx` need Developer Mode switched on (pdfrx uses symbolic links in the build).
 - Before production on web: the Storage bucket needs a CORS setting so the browser can fetch PDFs.
 **Index:** lessons `status` + `order` (in `firestore.indexes.json`).
+
+## D28. Parents see progress through a course outline (2026-12-13)
+
+**Decision:** A Firestore trigger (`onLessonWritten`, `functions/src/content/outline.ts`) keeps `outline` (published lessons: id, title, type, in order) and `lessonCount` on each course. Parents may read a published course but not its lessons, so the outline is how they see their child's progress lesson by lesson, with completion dates and "last active". The app cannot write these two fields (rules).
+**Why:** parents need to follow their children (it never worked in the old system), but lesson content stays for enrolled learners and staff.
+**Limit:** the outline holds up to 300 lessons per course.
