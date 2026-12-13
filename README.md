@@ -127,5 +127,5 @@ The first Storage deploy asks permission for Storage rules to read Firestore (cr
 - [x] Function: onLessonWritten keeps the course outline and lesson count (D28)
 - [x] App: parent home (children, courses, x of y, last active), child course page (lessons with ticks and dates)
 - [x] Tests: functions.content.test.js; rules tests for the outline
-- [ ] Verified on your machine
+- [x] Verified on your machine (78 rules, 48 function tests; analyze clean; parent view tested)
 

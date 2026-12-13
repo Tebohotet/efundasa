@@ -2,7 +2,7 @@
 
 The single place for where eFundaSA stands. Updated with every step and pushed to GitHub with it.
 
-Last updated: 2026-12-13 (Step 6 written)
+Last updated: 2026-12-13 (Step 6 verified)
 
 ## Where we are
 
@@ -13,12 +13,9 @@ Last updated: 2026-12-13 (Step 6 written)
 - **Step 3b:** invites, sign-in settings, student-number accounts, removing people and devices. Google and Microsoft buttons are in, but only tested against the emulator.
 - **Step 3c:** enrol/unenrol learners (one, or many filtered by grade), link/unlink parents with consent, edit name/grade, suspend/reactivate. All through Cloud Functions with an audit entry (D25). Teachers manage learners of their own courses.
 - **Step 4:** teachers and admins create courses with CAPS tags (grade, phase, term, subject, topic) and teachers; add, edit, reorder, publish and delete lessons (text, PDF, video, link, live class); upload files with a progress bar; publish, unpublish or archive a course (D26). Uses file_picker 13.
-- **Tests:** 11 unit, 72 rules (64 Firestore + 8 Storage) and 46 function tests all pass, and `flutter analyze` is clean (2026-12-13).
-
 - **Step 5:** learners and classroom devices open a course, view text, PDF and video lessons, mark complete (offline too) and save files for offline use (D27). Brand logo, colours and app icons from the old site.
-
-**Written, waiting for tests on Teboho's machine:**
 - **Step 6:** parents see each linked child's courses with "x of y lessons completed", last activity, and a lesson-by-lesson page with completion dates (D28). Course outline kept by a Cloud Function trigger.
+- **Tests:** 11 unit, 78 rules (70 Firestore + 8 Storage) and 48 function tests all pass, and `flutter analyze` is clean (2026-12-13).
 
 ## The plan
 
@@ -36,7 +33,7 @@ Last updated: 2026-12-13 (Step 6 written)
 **Step 5: learner experience (done)**
 - Lesson viewer, download for offline use, mark lessons complete (works offline).
 
-**Step 6: parents (written, testing)**
+**Step 6: parents (done)**
 - View their children's courses and progress.
 
 **Step 7: reports (next)**
