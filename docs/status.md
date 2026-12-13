@@ -43,7 +43,19 @@ Last updated: 2026-12-13 (Step 5 written)
 **Step 8: pilot**
 - Real Firebase project in Johannesburg (africa-south1) on the Blaze plan, deploy, and try it with the independent school on their PCs and tablets.
 
-**Later phases:** assignments and quizzes, term reports, WhatsApp, Teams, payments (Udemy-style), certificates.
+**Later phases** (everything the old system had, see `old-system-features.md`):
+- Course structure and tools: sections/modules, categories, clone, learner notes, free tags.
+- Communication: announcements, course updates, discussions, messages, bulk email, WhatsApp, push.
+- Assessments: assignments, quizzes, gradings, term reports.
+- Achievements: badges and certificates.
+- Content import: SCORM packages.
+- Payments (Udemy-style): pricing, sales, invoices, payouts.
+- Organisation branding and public page; self sign-up and subscription plans.
+- Teams integration for businesses.
+
+## Waiting on
+
+- How long to keep a learner's progress after they leave (POPIA): waiting for the school and a lawyer.
 
 ## Decisions taken
 

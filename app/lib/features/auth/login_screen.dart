@@ -101,7 +101,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 children: [
                   const BrandIllustration(height: 140),
                   const SizedBox(height: 12),
-                  const Center(child: BrandLogo(height: 37)),
+                  const Center(child: BrandLogo(height: 56)),
                   const SizedBox(height: 8),
                   Text('Learn anywhere, even offline.', textAlign: TextAlign.center, style: theme.textTheme.bodyMedium),
                   const SizedBox(height: 24),

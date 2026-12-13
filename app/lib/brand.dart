@@ -15,23 +15,17 @@ class Brand {
 
   static const logoAsset = 'assets/images/logo.png';
   static const illustrationAsset = 'assets/images/book_laptop.png';
+  static const appIconAsset = 'assets/images/app_icon.png';
 }
 
-/// The eFundaSA logo. It has grey text on a transparent background, so in dark mode it sits on a
-/// white rounded card to stay readable. The original file is small (171 x 37), so keep it near that size.
+/// The eFundaSA wordmark (blue letters with the book and laptop), from the original logo512.png.
 class BrandLogo extends StatelessWidget {
-  const BrandLogo({super.key, this.height = 37});
+  const BrandLogo({super.key, this.height = 48});
   final double height;
 
   @override
-  Widget build(BuildContext context) {
-    final logo = Image.asset(Brand.logoAsset, height: height, filterQuality: FilterQuality.medium, semanticLabel: 'eFundaSA');
-    if (Theme.of(context).brightness == Brightness.light) return logo;
-    return DecoratedBox(
-      decoration: BoxDecoration(color: Colors.white, borderRadius: BorderRadius.circular(8)),
-      child: Padding(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), child: logo),
-    );
-  }
+  Widget build(BuildContext context) =>
+      Image.asset(Brand.logoAsset, height: height, filterQuality: FilterQuality.medium, semanticLabel: 'eFundaSA');
 }
 
 /// The open book with a laptop, used on the sign-in screen.
