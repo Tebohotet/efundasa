@@ -2,13 +2,14 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/foundation.dart';
 
 import '../config/env.dart';
 import '../firebase_options.dart';
 
 /// Starts Firebase, turns on the offline cache and, in emulator mode,
-/// points Auth and Firestore at the local emulators.
+/// points Auth, Firestore, Functions and Storage at the local emulators.
 Future<void> initFirebase() async {
   if (Env.useEmulators) {
     await Firebase.initializeApp(options: _emulatorOptions());
@@ -27,6 +28,7 @@ Future<void> initFirebase() async {
     final host = _emulatorHost();
     FirebaseFirestore.instance.useFirestoreEmulator(host, 8080);
     FirebaseFunctions.instanceFor(region: Env.functionsRegion).useFunctionsEmulator(host, 5001);
+    await FirebaseStorage.instance.useStorageEmulator(host, 9199);
     await FirebaseAuth.instance.useAuthEmulator(host, 9099);
   }
 }

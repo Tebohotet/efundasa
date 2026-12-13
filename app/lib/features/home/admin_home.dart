@@ -8,6 +8,7 @@ import '../../models/models.dart';
 import '../../services/functions_api.dart';
 import '../../widgets/async_views.dart';
 import '../codes/course_codes_sheet.dart';
+import '../courses/course_editor_screen.dart';
 import '../courses/course_learners_sheet.dart';
 import '../people/member_sheet.dart';
 import '../people/people_dialogs.dart';
@@ -32,18 +33,26 @@ class AdminHome extends StatelessWidget {
             child: TabBarView(
               children: [
                 _PeopleTab(me: membership, repo: repo),
-                StreamView<List<Course>>(
-                  stream: repo.watchAllCourses(orgId),
-                  builder: (context, courses) => courses.isEmpty
-                      ? const EmptyMessage(icon: Icons.menu_book, text: 'No courses yet.')
-                      : ListView(children: [
-                          for (final c in courses)
-                            _CourseTile(
-                              course: c,
-                              onCodes: () => showCourseCodes(context, orgId: orgId, course: c, repo: repo),
-                              onLearners: () => showCourseLearners(context, orgId: orgId, course: c, repo: repo),
-                            ),
-                        ]),
+                Scaffold(
+                  floatingActionButton: FloatingActionButton.extended(
+                    onPressed: () => createCourseFlow(context, me: membership, repo: repo),
+                    icon: const Icon(Icons.add),
+                    label: const Text('New course'),
+                  ),
+                  body: StreamView<List<Course>>(
+                    stream: repo.watchAllCourses(orgId),
+                    builder: (context, courses) => courses.isEmpty
+                        ? const EmptyMessage(icon: Icons.menu_book, text: 'No courses yet. Tap "New course".')
+                        : ListView(padding: const EdgeInsets.only(bottom: 88), children: [
+                            for (final c in courses)
+                              _CourseTile(
+                                course: c,
+                                onOpen: () => openCourseEditor(context, me: membership, courseId: c.id, repo: repo),
+                                onCodes: () => showCourseCodes(context, orgId: orgId, course: c, repo: repo),
+                                onLearners: () => showCourseLearners(context, orgId: orgId, course: c, repo: repo),
+                              ),
+                          ]),
+                  ),
                 ),
                 SignInSettings(orgId: orgId, repo: repo),
               ],
@@ -277,9 +286,10 @@ class _PeopleList extends StatelessWidget {
 }
 
 class _CourseTile extends StatelessWidget {
-  const _CourseTile({required this.course, required this.onCodes, required this.onLearners});
+  const _CourseTile({required this.course, required this.onOpen, required this.onCodes, required this.onLearners});
 
   final Course course;
+  final VoidCallback onOpen;
   final VoidCallback onCodes;
   final VoidCallback onLearners;
 
@@ -288,10 +298,8 @@ class _CourseTile extends StatelessWidget {
     return ListTile(
       leading: const Icon(Icons.menu_book),
       title: Text(course.title),
-      subtitle: Text([
-        if (course.capsSubject != null) course.capsSubject!,
-        if (course.capsGrade != null) 'Grade ${course.capsGrade}',
-      ].join(' · ')),
+      subtitle: Text(course.caps.summary),
+      onTap: onOpen,
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
         children: [

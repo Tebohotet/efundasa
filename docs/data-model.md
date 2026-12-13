@@ -76,9 +76,9 @@ Created only by platform staff (later by a Cloud Function on sign-up/payment). A
 | order | number | sort order in the course |
 | type | string | `text` \| `pdf` \| `video` \| `link` \| `live` |
 | body | string? | text lessons (Markdown), ≤ 100 000 chars |
-| storagePath | string? | file in Cloud Storage for `pdf`/`video` |
+| storagePath | string? | file in Cloud Storage for `pdf`/`video`: `orgs/{orgId}/courses/{courseId}/{lessonId}_{time}.{ext}` |
 | externalUrl | string? | `link` lessons, YouTube, etc. |
-| meetingUrl | string? | `live` lessons (Google Meet / Zoom) |
+| meetingUrl | string? | `live` lessons (Google Meet / Zoom / Teams) |
 | startsAt | timestamp? | `live` lessons |
 | downloadable | bool | allowed for offline use |
 | status | string | `draft` \| `published` |

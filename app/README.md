@@ -135,3 +135,12 @@ Checks:
 2. People → tap **Lerato Nkosi**: tick/untick courses, **Link a parent** (Mrs Mokoena), **Edit name and grade**, **Suspend** then **Reactivate**.
 3. People → tap **Mrs Mokoena**: her children are listed; **Link a child** or remove a link.
 4. Teacher (`teacher@demo.test`): people icon on a course shows its learners; enrol/remove works for their own courses only.
+
+## Step 4: try course content (emulator)
+First add the new packages once: `flutter pub add firebase_storage file_picker url_launcher`
+1. Teacher (`teacher@demo.test`): **New course**: title, Grade 12, Term 1, start typing a subject, Create. The course editor opens.
+2. **Add lesson**: try each type. Text (write some lines), PDF (choose a small PDF, watch the progress bar, then **Open**), Video (a small MP4), Link (a YouTube link), Live class (meeting link + date and time).
+3. Drag lessons to reorder; tap **Draft/Published** on a lesson; delete one.
+4. Menu (⋮): **Publish** the course, **Back to draft**, **Archive**, **Edit details**.
+5. Admin (`admin@demo.test`): Courses tab → tap a course to open the same editor; **New course** lets you pick the teachers.
+Files go to the Storage emulator (see them at http://127.0.0.1:4000/storage).

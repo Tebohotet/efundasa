@@ -233,6 +233,41 @@ class Invite {
   }
 }
 
+/// CAPS tags on a course. All optional; schools fill in what they use.
+class Caps {
+  const Caps({this.phase, this.grade, this.subject, this.term, this.topic});
+
+  final String? phase;
+  final String? grade;
+  final String? subject;
+  final String? term;
+  final String? topic;
+
+  bool get isEmpty => [phase, grade, subject, term, topic].every((v) => v == null || v.isEmpty);
+
+  /// Short line for lists, e.g. "Grade 12 · Mathematics · Term 1".
+  String get summary => [
+        if (grade != null && grade!.isNotEmpty) 'Grade $grade',
+        if (subject != null && subject!.isNotEmpty) subject!,
+        if (term != null && term!.isNotEmpty) 'Term $term',
+        if (topic != null && topic!.isNotEmpty) topic!,
+      ].join(' · ');
+
+  Json toMap() => {
+        if (phase != null && phase!.isNotEmpty) 'phase': phase,
+        if (grade != null && grade!.isNotEmpty) 'grade': grade,
+        if (subject != null && subject!.isNotEmpty) 'subject': subject,
+        if (term != null && term!.isNotEmpty) 'term': term,
+        if (topic != null && topic!.isNotEmpty) 'topic': topic,
+      };
+
+  factory Caps.fromMap(Object? v) {
+    final m = v is Map ? Map<String, dynamic>.from(v) : const <String, dynamic>{};
+    String? s(String k) => m[k] is String ? m[k] as String : null;
+    return Caps(phase: s('phase'), grade: s('grade'), subject: s('subject'), term: s('term'), topic: s('topic'));
+  }
+}
+
 /// orgs/{orgId}/courses/{courseId}
 class Course {
   Course({
@@ -241,31 +276,111 @@ class Course {
     required this.description,
     required this.status,
     required this.teacherIds,
-    this.capsGrade,
-    this.capsSubject,
+    this.createdBy = '',
+    this.caps = const Caps(),
   });
 
   final String id;
   final String title;
   final String description;
+
+  /// 'draft' | 'published' | 'archived'
   final String status;
   final List<String> teacherIds;
-  final String? capsGrade;
-  final String? capsSubject;
+  final String createdBy;
+  final Caps caps;
+
+  String? get capsGrade => caps.grade;
+  String? get capsSubject => caps.subject;
 
   bool get isPublished => status == 'published';
+  bool get isArchived => status == 'archived';
 
   factory Course.fromDoc(DocumentSnapshot<Json> doc) {
     final d = doc.data() ?? const {};
-    final caps = d['caps'] is Map ? Map<String, dynamic>.from(d['caps'] as Map) : const <String, dynamic>{};
     return Course(
       id: doc.id,
       title: _str(d, 'title', '(untitled)'),
       description: _str(d, 'description'),
       status: _str(d, 'status', 'draft'),
       teacherIds: (d['teacherIds'] as List?)?.whereType<String>().toList() ?? const [],
-      capsGrade: caps['grade'] as String?,
-      capsSubject: caps['subject'] as String?,
+      createdBy: _str(d, 'createdBy'),
+      caps: Caps.fromMap(d['caps']),
+    );
+  }
+}
+
+/// Lesson types, exactly as stored and checked by firestore.rules.
+class LessonTypes {
+  const LessonTypes._();
+  static const text = 'text';
+  static const pdf = 'pdf';
+  static const video = 'video';
+  static const link = 'link';
+  static const live = 'live';
+
+  static const all = [text, pdf, video, link, live];
+
+  static String label(String t) => switch (t) {
+        text => 'Text',
+        pdf => 'PDF document',
+        video => 'Video file',
+        link => 'Link (YouTube, website)',
+        live => 'Live class (Meet / Zoom / Teams)',
+        _ => t,
+      };
+
+  /// Types whose content is a file in Cloud Storage.
+  static bool usesFile(String t) => t == pdf || t == video;
+}
+
+/// orgs/{orgId}/courses/{courseId}/lessons/{lessonId}
+class Lesson {
+  Lesson({
+    required this.id,
+    required this.title,
+    required this.order,
+    required this.type,
+    required this.status,
+    this.body,
+    this.storagePath,
+    this.externalUrl,
+    this.meetingUrl,
+    this.startsAt,
+    this.downloadable = true,
+  });
+
+  final String id;
+  final String title;
+  final num order;
+  final String type;
+
+  /// 'draft' | 'published'
+  final String status;
+  final String? body;
+  final String? storagePath;
+  final String? externalUrl;
+  final String? meetingUrl;
+  final DateTime? startsAt;
+  final bool downloadable;
+
+  bool get isPublished => status == 'published';
+
+  factory Lesson.fromDoc(DocumentSnapshot<Json> doc) {
+    final d = doc.data() ?? const {};
+    final starts = d['startsAt'];
+    return Lesson(
+      id: doc.id,
+      title: _str(d, 'title', '(untitled)'),
+      order: d['order'] is num ? d['order'] as num : 0,
+      type: _str(d, 'type', LessonTypes.text),
+      status: _str(d, 'status', 'draft'),
+      body: d['body'] as String?,
+      storagePath: d['storagePath'] as String?,
+      externalUrl: d['externalUrl'] as String?,
+      meetingUrl: d['meetingUrl'] as String?,
+      startsAt: starts is Timestamp ? starts.toDate() : null,
+      downloadable: d['downloadable'] == true,
     );
   }
 }

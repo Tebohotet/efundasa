@@ -157,3 +157,11 @@ The Step 2 app uses plain Flutter (StreamBuilder, setState) and three Firebase p
 **Why:** Schools must be able to see who enrolled, linked, renamed or suspended a learner (POPIA, and ISO 27001 later). Security rules cannot write an audit log; functions can.
 **Rules:** the security rules for these collections stay as a second line of defence (tested). A later clean-up can make them server-only once nothing else writes there.
 **Limits:** up to 200 learners per enrolment call (the app splits bigger lists). Teachers can enrol learners only in courses they teach.
+
+## D26. Course content is written directly from the app (2026-12-13)
+
+**Decision:** Courses, lessons and lesson files are written by the app straight to Firestore and Cloud Storage. The security rules decide who may write: admins, and teachers listed in the course's `teacherIds`. No Cloud Function in between.
+**Why:** Content changes are frequent and not personal data; rules already validate every field (tested), and the offline cache keeps a teacher's edits until they are online. People changes stay in Cloud Functions (D25) because they need an audit log.
+**Files:** `orgs/{orgId}/courses/{courseId}/{lessonId}_{time}.{ext}`; PDF up to 50 MB, video (MP4, WEBM, MOV) up to 500 MB. On Windows, Android, iOS and macOS the file is streamed from disk; on the web it is read into memory first.
+**Caution:** a Firebase download link works for anyone who has it until the file is replaced or deleted. Fine for course material; never use download links for personal documents (reports, ID copies).
+**Later:** if schools want a history of content changes, add an `updatedBy` field and a Firestore trigger that writes the audit log.

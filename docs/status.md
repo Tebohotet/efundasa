@@ -2,7 +2,7 @@
 
 The single place for where eFundaSA stands. Updated with every step and pushed to GitHub with it.
 
-Last updated: 2026-12-12 (Step 3c verified)
+Last updated: 2026-12-13 (Step 4 written)
 
 ## Where we are
 
@@ -14,6 +14,9 @@ Last updated: 2026-12-12 (Step 3c verified)
 - **Step 3c:** enrol/unenrol learners (one, or many filtered by grade), link/unlink parents with consent, edit name/grade, suspend/reactivate. All through Cloud Functions with an audit entry (D25). Teachers manage learners of their own courses.
 - **Tests:** 11 unit, 64 rules and 46 function tests all pass, and `flutter analyze` is clean (2026-12-12, commit 24836c0).
 
+**Written, waiting for tests on Teboho's machine:**
+- **Step 4:** teachers and admins create courses with CAPS tags (grade, phase, term, subject, topic) and teachers; add, edit, reorder, publish and delete lessons (text, PDF, video, link, live class); upload files with a progress bar; publish, unpublish or archive a course. New Storage rules tests (D26).
+
 ## The plan
 
 **Step 3c: managing people (done)**
@@ -22,12 +25,12 @@ Last updated: 2026-12-12 (Step 3c verified)
 - Suspend or reactivate a person, and edit their name or grade.
 - Teachers see who is enrolled in their courses.
 
-**Step 4: course content (teachers) (next)**
+**Step 4: course content (teachers) (written, testing)**
 - Create courses with CAPS tags (phase, grade, subject, term, topic).
 - Lessons as text, PDF, video, link or live meeting (Google Meet/Zoom).
 - Upload to Storage, then publish.
 
-**Step 5: learner experience**
+**Step 5: learner experience (next)**
 - Lesson viewer, download for offline use, mark lessons complete (works offline).
 
 **Step 6: parents**
