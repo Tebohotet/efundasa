@@ -1,6 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
+import '../../brand.dart';
 import '../../config/env.dart';
 import '../../services/auth_service.dart';
 import '../join/join_with_code_screen.dart';
@@ -98,10 +99,10 @@ class _LoginScreenState extends State<LoginScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Icon(Icons.school_rounded, size: 64, color: theme.colorScheme.primary),
+                  const BrandIllustration(height: 140),
                   const SizedBox(height: 12),
-                  Text('eFundaSA', textAlign: TextAlign.center, style: theme.textTheme.headlineMedium),
-                  const SizedBox(height: 4),
+                  const Center(child: BrandLogo(height: 37)),
+                  const SizedBox(height: 8),
                   Text('Learn anywhere, even offline.', textAlign: TextAlign.center, style: theme.textTheme.bodyMedium),
                   const SizedBox(height: 24),
                   SegmentedButton<_Mode>(

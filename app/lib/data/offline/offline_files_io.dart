@@ -4,7 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
 /// Windows, Android, iOS, macOS, Linux: lesson files saved in the app's own folder, e.g.
-/// <app support>/lessons/<orgId>/<courseId>/<file name from Storage>.
+/// `<app support>/lessons/<orgId>/<courseId>/<file name from Storage>`.
 /// The Storage file name contains an upload time, so a replaced file is downloaded again.
 class OfflineFiles {
   static const bool supported = true;
