@@ -133,5 +133,5 @@ The first Storage deploy asks permission for Storage rules to read Firestore (cr
 - [x] App: course report (sort, inactive filter), learner report, admin Reports tab, CSV export
 - [x] New package: file_saver
 - [x] Rules tests: staff read the organisation; learners and parents do not
-- [ ] Verified on your machine
+- [x] Verified on your machine (81 rules tests; analyze clean)
 

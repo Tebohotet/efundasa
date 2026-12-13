@@ -2,7 +2,7 @@
 
 The single place for where eFundaSA stands. Updated with every step and pushed to GitHub with it.
 
-Last updated: 2026-12-13 (Step 7 written)
+Last updated: 2026-12-13 (Step 7 verified)
 
 ## Where we are
 
@@ -15,10 +15,8 @@ Last updated: 2026-12-13 (Step 7 written)
 - **Step 4:** teachers and admins create courses with CAPS tags (grade, phase, term, subject, topic) and teachers; add, edit, reorder, publish and delete lessons (text, PDF, video, link, live class); upload files with a progress bar; publish, unpublish or archive a course (D26). Uses file_picker 13.
 - **Step 5:** learners and classroom devices open a course, view text, PDF and video lessons, mark complete (offline too) and save files for offline use (D27). Brand logo, colours and app icons from the old site.
 - **Step 6:** parents see each linked child's courses with "x of y lessons completed", last activity, and a lesson-by-lesson page with completion dates (D28). Course outline kept by a Cloud Function trigger.
-- **Tests:** 11 unit, 78 rules (70 Firestore + 8 Storage) and 48 function tests all pass, and `flutter analyze` is clean (2026-12-13).
-
-**Written, waiting for tests on Teboho's machine:**
-- **Step 7:** reports. Course report (every learner: progress, last active, filter inactive 7+ days, sort), learner report (all courses), admin Reports tab (learners, active this week, courses, devices, one line per course), CSV export for Excel (D29).
+- **Step 7:** reports. Course report (every learner: progress, last active, filter inactive 7+ days, sort), learner report (all courses), admin Reports tab (learners, active this week, courses, devices, one line per course), CSV export for Excel (D29). Uses file_saver 0.4.
+- **Tests:** 11 unit, 81 rules (73 Firestore + 8 Storage) and 48 function tests all pass, and `flutter analyze` is clean (2026-12-13).
 
 ## The plan
 
@@ -39,7 +37,7 @@ Last updated: 2026-12-13 (Step 7 written)
 **Step 6: parents (done)**
 - View their children's courses and progress.
 
-**Step 7: reports (written, testing)**
+**Step 7: reports (done)**
 - Progress per course and per learner for teachers and admins.
 
 **Step 8: pilot (next)**
