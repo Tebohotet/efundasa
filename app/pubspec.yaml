@@ -41,6 +41,13 @@ dependencies:
   firebase_storage: ^14.1.0
   file_picker: ^13.6.1
   url_launcher: ^6.3.3
+  flutter_markdown_plus: ^1.1.0
+  pdfrx: ^2.4.8
+  media_kit: ^1.2.6
+  media_kit_video: ^2.0.1
+  media_kit_libs_video: ^1.0.7
+  path_provider: ^2.1.6
+  http: ^1.7.0
 
 dev_dependencies:
   flutter_test:

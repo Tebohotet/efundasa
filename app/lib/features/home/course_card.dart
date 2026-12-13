@@ -12,12 +12,16 @@ class CourseCard extends StatefulWidget {
     required this.courseId,
     required this.repo,
     required this.completedLessons,
+    this.onOpen,
   });
 
   final String orgId;
   final String courseId;
   final Repository repo;
   final int completedLessons;
+
+  /// Learners open the course; parents only see the summary.
+  final void Function(Course course)? onOpen;
 
   @override
   State<CourseCard> createState() => _CourseCardState();
@@ -50,10 +54,11 @@ class _CourseCardState extends State<CourseCard> {
             leading: const Icon(Icons.menu_book),
             title: Text(course.title),
             subtitle: Text([
-              if (course.capsSubject != null) course.capsSubject!,
-              if (course.capsGrade != null) 'Grade ${course.capsGrade}',
+              if (!course.caps.isEmpty) course.caps.summary,
               '${widget.completedLessons} lesson${widget.completedLessons == 1 ? '' : 's'} completed',
             ].join(' · ')),
+            trailing: widget.onOpen == null ? null : const Icon(Icons.chevron_right),
+            onTap: widget.onOpen == null ? null : () => widget.onOpen!(course),
           ),
         );
       },

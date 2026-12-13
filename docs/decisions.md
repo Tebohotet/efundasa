@@ -165,3 +165,15 @@ The Step 2 app uses plain Flutter (StreamBuilder, setState) and three Firebase p
 **Files:** `orgs/{orgId}/courses/{courseId}/{lessonId}_{time}.{ext}`; PDF up to 50 MB, video (MP4, WEBM, MOV) up to 500 MB. On Windows, Android, iOS and macOS the file is streamed from disk; on the web it is read into memory first.
 **Caution:** a Firebase download link works for anyone who has it until the file is replaced or deleted. Fine for course material; never use download links for personal documents (reports, ID copies).
 **Later:** if schools want a history of content changes, add an `updatedBy` field and a Firestore trigger that writes the audit log.
+
+## D27. Learner lesson viewer and offline files (2026-12-13)
+
+**Decision:** Learners (and classroom devices) open a course, see its published lessons in order, mark lessons complete, and save PDF/video lessons on the device when the teacher allowed offline use.
+**Packages** (checked on pub.dev on 2026-12-13): `flutter_markdown_plus` (text lessons; the original `flutter_markdown` is discontinued), `pdfrx` (PDF on all platforms incl. Windows and web), `media_kit` + `media_kit_video` + `media_kit_libs_video` (video on all platforms incl. Windows), `path_provider` + `http` (saving files).
+**Offline:** files are saved in the app's support folder under `lessons/<org>/<course>/`. The file name includes the upload time, so a replaced file is fetched again. Text lessons, the lesson list and progress work offline through the Firestore cache; "complete" is queued until online.
+**Limits:**
+- Web cannot save files for offline use (browser); it streams instead. Video on web uses the browser's player, so MP4 (H.264) is the safe format.
+- Saved files are not encrypted. Fine for course material; never use this for personal documents.
+- Windows builds with `pdfrx` need Developer Mode switched on (pdfrx uses symbolic links in the build).
+- Before production on web: the Storage bucket needs a CORS setting so the browser can fetch PDFs.
+**Index:** lessons `status` + `order` (in `firestore.indexes.json`).

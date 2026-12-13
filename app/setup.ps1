@@ -15,7 +15,7 @@ flutter create --project-name efundasa --org com.efundasa --platforms android,io
 Remove-Item -ErrorAction SilentlyContinue test\widget_test.dart
 
 Write-Host '2/4 Adding Firebase packages (latest compatible versions)...' -ForegroundColor Cyan
-flutter pub add firebase_core firebase_auth cloud_firestore cloud_functions firebase_storage file_picker url_launcher
+flutter pub add firebase_core firebase_auth cloud_firestore cloud_functions firebase_storage file_picker url_launcher flutter_markdown_plus pdfrx media_kit media_kit_video media_kit_libs_video path_provider http
 
 Write-Host '3/4 Checking the code...' -ForegroundColor Cyan
 flutter analyze

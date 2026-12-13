@@ -3,10 +3,10 @@ import 'package:flutter/material.dart';
 import '../../data/repository.dart';
 import '../../models/models.dart';
 import '../../widgets/async_views.dart';
+import '../learn/course_viewer_screen.dart';
 import 'course_card.dart';
 
-/// Learner: enrolled courses with how many lessons they have completed.
-/// Opening lessons comes in Step 5.
+/// Learner (or classroom device): enrolled courses; tap one to open its lessons.
 class LearnerHome extends StatelessWidget {
   const LearnerHome({super.key, required this.membership, required this.repo});
 
@@ -20,6 +20,9 @@ class LearnerHome extends StatelessWidget {
       learnerUid: membership.uid,
       repo: repo,
       heading: membership.isDevice ? 'Courses on this device' : 'My courses',
+      onOpen: (course) => Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => CourseViewerScreen(me: membership, course: course, repo: repo),
+      )),
     );
   }
 }
@@ -34,6 +37,7 @@ class LearnerCourses extends StatefulWidget {
     required this.repo,
     required this.heading,
     this.shrinkWrap = false,
+    this.onOpen,
   });
 
   final String orgId;
@@ -41,6 +45,9 @@ class LearnerCourses extends StatefulWidget {
   final Repository repo;
   final String heading;
   final bool shrinkWrap;
+
+  /// Set for learners; left out for parents (they cannot open lessons).
+  final void Function(Course course)? onOpen;
 
   @override
   State<LearnerCourses> createState() => _LearnerCoursesState();
@@ -76,6 +83,7 @@ class _LearnerCoursesState extends State<LearnerCourses> {
                   courseId: e.courseId,
                   repo: widget.repo,
                   completedLessons: doneIn(e.courseId),
+                  onOpen: widget.onOpen,
                 ),
             ],
           );

@@ -79,6 +79,10 @@ for (const c of courses) {
     body: `# Welcome to ${c.title}\n\nThis is a demo text lesson.`,
     downloadable: true, status: 'published', createdAt: now, updatedAt: now,
   });
+  await db.doc(`orgs/${ORG}/courses/${c.id}/lessons/l3`).set({
+    title: 'Watch: introduction video', order: 3, type: 'link', externalUrl: 'https://www.youtube.com/',
+    downloadable: false, status: 'published', createdAt: now, updatedAt: now,
+  });
   await db.doc(`orgs/${ORG}/courses/${c.id}/lessons/l2`).set({
     title: 'Live revision class', order: 2, type: 'live', meetingUrl: 'https://meet.google.com/',
     downloadable: false, status: 'published', createdAt: now, updatedAt: now,

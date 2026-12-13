@@ -116,3 +116,10 @@ The first Storage deploy asks permission for Storage rules to read Firestore (cr
 - [x] New packages: firebase_storage, file_picker (v13 API), url_launcher
 - [x] Verified on your machine (72 rules tests; analyze clean)
 
+## Step 5 status: learner experience
+- [x] App: course page (lessons in order, ticks, progress), lesson viewer (text, PDF, video, link, live), complete and next, save for offline use
+- [x] Rules tests: learner lists published lessons in order; marks complete
+- [x] New packages: flutter_markdown_plus, pdfrx, media_kit, media_kit_video, media_kit_libs_video, path_provider, http
+- [x] Index: lessons status + order
+- [ ] Verified on your machine
+

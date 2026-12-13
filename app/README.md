@@ -144,3 +144,12 @@ First add the new packages once: `flutter pub add firebase_storage file_picker u
 4. Menu (⋮): **Publish** the course, **Back to draft**, **Archive**, **Edit details**.
 5. Admin (`admin@demo.test`): Courses tab → tap a course to open the same editor; **New course** lets you pick the teachers.
 Files go to the Storage emulator (see them at http://127.0.0.1:4000/storage).
+
+## Step 5: try the learner view (emulator)
+First add the new packages once:
+`flutter pub add flutter_markdown_plus pdfrx media_kit media_kit_video media_kit_libs_video path_provider http`
+On Windows desktop, pdfrx needs Developer Mode on (Settings → System → For developers), then restart.
+1. As teacher, upload a small PDF and a small MP4 to Mathematics Grade 12 (Step 4), publish them, tick "Allow offline use".
+2. Sign in as learner (`learner@demo.test`) or with the device code `LABS-PC22`. Tap **Mathematics Grade 12**.
+3. Open each lesson: text, PDF, video, link (opens the browser), live class (Join). Use **Complete and next**; the ticks and the "x of y lessons completed" line update.
+4. Windows/Android: tap the download icon (or **Save … for offline use**), stop the emulators, and open the PDF/video again: it still opens. Web streams only.

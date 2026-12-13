@@ -7,7 +7,7 @@ import {
   initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
-  collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, query, setDoc, updateDoc, where,
+  collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, orderBy, query, setDoc, updateDoc, where,
 } from 'firebase/firestore';
 
 const ORG = 'sunrise';
@@ -473,3 +473,28 @@ describe('invites and sign-in settings (Step 3b)', () => {
     await assertFails(updateDoc(doc(as('teacher1'), `orgs/${ORG}`), settings));
   });
 });
+
+describe('learner course view (Step 5)', () => {
+  const lessons = (who) => collection(as(who), `orgs/${ORG}/courses/${COURSE}/lessons`);
+
+  test('an enrolled learner lists published lessons in order', async () => {
+    await assertSucceeds(getDocs(query(lessons('learner1'), where('status', '==', 'published'), orderBy('order'))));
+  });
+
+  test('the list must ask for published lessons only', async () => {
+    await assertFails(getDocs(query(lessons('learner1'), orderBy('order'))));
+  });
+
+  test('a learner who is not enrolled cannot list lessons', async () => {
+    await assertFails(getDocs(query(lessons('learner2'), where('status', '==', 'published'), orderBy('order'))));
+  });
+
+  test('an enrolled learner marks a lesson complete and undoes it; not for others', async () => {
+    const ref = doc(as('learner1'), `orgs/${ORG}/progress/learner1_l2x`);
+    const data = { learnerUid: 'learner1', courseId: COURSE, lessonId: 'l2x', completed: true };
+    await assertSucceeds(setDoc(ref, data));
+    await assertSucceeds(setDoc(ref, { ...data, completed: false }));
+    await assertFails(setDoc(doc(as('learner2'), `orgs/${ORG}/progress/learner1_l2x`), data));
+  });
+});
+
