@@ -113,6 +113,6 @@ The first Storage deploy asks permission for Storage rules to read Firestore (cr
 ## Step 4 status: course content
 - [x] App: New course (CAPS tags, teachers), course editor (lessons: text, PDF, video, link, live; reorder; publish/draft; delete), file upload with progress
 - [x] Tests: storage.rules.test.js (upload, read, delete of lesson files)
-- [x] New packages: firebase_storage, file_picker, url_launcher
-- [ ] Verified on your machine
+- [x] New packages: firebase_storage, file_picker (v13 API), url_launcher
+- [x] Verified on your machine (72 rules tests; analyze clean)
 
