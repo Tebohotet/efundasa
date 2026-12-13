@@ -129,3 +129,9 @@ The first Storage deploy asks permission for Storage rules to read Firestore (cr
 - [x] Tests: functions.content.test.js; rules tests for the outline
 - [x] Verified on your machine (78 rules, 48 function tests; analyze clean; parent view tested)
 
+## Step 7 status: reports
+- [x] App: course report (sort, inactive filter), learner report, admin Reports tab, CSV export
+- [x] New package: file_saver
+- [x] Rules tests: staff read the organisation; learners and parents do not
+- [ ] Verified on your machine
+

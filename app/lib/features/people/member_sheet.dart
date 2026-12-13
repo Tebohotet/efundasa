@@ -4,6 +4,7 @@ import '../../data/repository.dart';
 import '../../models/models.dart';
 import '../../services/functions_api.dart';
 import '../../widgets/async_views.dart';
+import '../reports/learner_report_screen.dart';
 import 'people_dialogs.dart';
 
 /// Everything an admin can do for one person or device: edit, suspend, courses, parents/children,
@@ -269,6 +270,15 @@ class _MemberSheetState extends State<_MemberSheet> {
                 onTap: _resetPassword,
               ),
           ],
+
+          if (_isLearner)
+            ListTile(
+              leading: const Icon(Icons.insights_outlined),
+              title: const Text('Progress report'),
+              onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                builder: (_) => LearnerReportScreen(orgId: _orgId, learner: _m),
+              )),
+            ),
 
           // Learner: courses
           if (_isLearner) ...[

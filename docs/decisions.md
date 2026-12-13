@@ -183,3 +183,13 @@ The Step 2 app uses plain Flutter (StreamBuilder, setState) and three Firebase p
 **Decision:** A Firestore trigger (`onLessonWritten`, `functions/src/content/outline.ts`) keeps `outline` (published lessons: id, title, type, in order) and `lessonCount` on each course. Parents may read a published course but not its lessons, so the outline is how they see their child's progress lesson by lesson, with completion dates and "last active". The app cannot write these two fields (rules).
 **Why:** parents need to follow their children (it never worked in the old system), but lesson content stays for enrolled learners and staff.
 **Limit:** the outline holds up to 300 lessons per course.
+
+## D29. Reports are worked out in the app, from data staff may already read (2026-12-13)
+
+**Decision:** Course reports, learner reports and the admin dashboard read members, enrolments, progress and courses once (not live) and add them up in the app. Export is a CSV file that opens in Excel (`file_saver` package: browser download, "Save as" elsewhere). Teachers reach reports from their own courses; admins have a Reports tab.
+**Why:** no new data, no new server cost, works the same on every platform. The rules already allow staff to read these collections (tested).
+**Limits:**
+- Fine for a school (thousands of progress records). For very large organisations, move the totals to Cloud Functions (kept per course and per learner) before the reads get slow or costly.
+- The rules let any teacher of an organisation read all its progress; the app shows teachers only their own courses. Tighten the rules if a school asks for strict separation between teachers.
+- CSV uses commas and whole-number percentages. If Excel on a South African regional setting puts everything in one column, use Data → Text to Columns (or we switch to semicolons).
+- PDF reports come later, together with term reports.

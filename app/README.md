@@ -158,3 +158,11 @@ On Windows desktop, pdfrx needs Developer Mode on (Settings → System → For d
 1. Start the emulators and run `npm run seed` (the seed now also fills each course's lesson outline through the new function).
 2. As learner (`learner@demo.test`), complete one or two lessons in Mathematics Grade 12.
 3. Sign in as parent (`parent@demo.test`). Under **My children** you see Thabo's courses with "x of y lessons completed" and "last active today". Tap a course: every lesson with a tick and the date it was completed.
+
+## Step 7: try reports (emulator)
+First add the new package once: `flutter pub add file_saver`
+1. Admin (`admin@demo.test`): new **Reports** tab: learners, active this week, courses, devices, and a line per course. Tap Mathematics Grade 12 for the course report.
+2. In the course report: sort by any column, tick **Only learners inactive for 7+ days**, tap a learner for their report across courses.
+3. Tap the download icon: a CSV file (opens in Excel). In Chrome it downloads; on Windows a "Save as" dialog opens.
+4. Teacher (`teacher@demo.test`): open a course → the new chart icon (**Report**) shows the same course report.
+5. People → tap a learner → **Progress report**.

@@ -12,6 +12,7 @@ import '../courses/course_editor_screen.dart';
 import '../courses/course_learners_sheet.dart';
 import '../people/member_sheet.dart';
 import '../people/people_dialogs.dart';
+import '../reports/reports_tab.dart';
 import '../settings/sign_in_settings.dart';
 
 /// Owner/admin: people (invite, student accounts, remove), courses and sign-in settings.
@@ -25,10 +26,10 @@ class AdminHome extends StatelessWidget {
   Widget build(BuildContext context) {
     final orgId = membership.orgId;
     return DefaultTabController(
-      length: 3,
+      length: 4,
       child: Column(
         children: [
-          const TabBar(tabs: [Tab(text: 'People'), Tab(text: 'Courses'), Tab(text: 'Sign-in')]),
+          const TabBar(tabs: [Tab(text: 'People'), Tab(text: 'Courses'), Tab(text: 'Reports'), Tab(text: 'Sign-in')]),
           Expanded(
             child: TabBarView(
               children: [
@@ -54,6 +55,7 @@ class AdminHome extends StatelessWidget {
                           ]),
                   ),
                 ),
+                ReportsTab(orgId: orgId),
                 SignInSettings(orgId: orgId, repo: repo),
               ],
             ),

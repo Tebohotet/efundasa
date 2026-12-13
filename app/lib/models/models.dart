@@ -427,8 +427,16 @@ class Enrollment {
 
 /// orgs/{orgId}/progress/{learnerUid}_{lessonId}
 class Progress {
-  Progress({required this.courseId, required this.lessonId, required this.completed, this.completedAt, this.updatedAt});
+  Progress({
+    required this.courseId,
+    required this.lessonId,
+    required this.completed,
+    this.learnerUid = '',
+    this.completedAt,
+    this.updatedAt,
+  });
 
+  final String learnerUid;
   final String courseId;
   final String lessonId;
   final bool completed;
@@ -441,6 +449,7 @@ class Progress {
       courseId: _str(d, 'courseId'),
       lessonId: _str(d, 'lessonId'),
       completed: d['completed'] == true,
+      learnerUid: _str(d, 'learnerUid'),
       completedAt: d['completedAt'] is Timestamp ? (d['completedAt'] as Timestamp).toDate() : null,
       updatedAt: d['updatedAt'] is Timestamp ? (d['updatedAt'] as Timestamp).toDate() : null,
     );

@@ -519,3 +519,25 @@ describe('course outline (Step 6)', () => {
   });
 });
 
+
+describe('reports (Step 7)', () => {
+  test('teachers and admins read all members, enrolments, progress and courses of their organisation', async () => {
+    for (const who of ['teacher1', 'admin1']) {
+      for (const c of ['members', 'enrollments', 'progress', 'courses']) {
+        await assertSucceeds(getDocs(collection(as(who), `orgs/${ORG}/${c}`)));
+      }
+    }
+  });
+
+  test('learners and parents cannot read the whole organisation', async () => {
+    for (const who of ['learner1', 'parent1']) {
+      await assertFails(getDocs(collection(as(who), `orgs/${ORG}/progress`)));
+      await assertFails(getDocs(collection(as(who), `orgs/${ORG}/enrollments`)));
+      await assertFails(getDocs(collection(as(who), `orgs/${ORG}/members`)));
+    }
+  });
+
+  test('staff of another organisation read nothing', async () => {
+    await assertFails(getDocs(collection(as('outsider'), `orgs/${ORG}/progress`)));
+  });
+});

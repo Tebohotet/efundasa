@@ -6,6 +6,7 @@ import '../../data/repository.dart';
 import '../../models/models.dart';
 import '../../widgets/async_views.dart';
 import '../codes/course_codes_sheet.dart';
+import '../reports/course_report_screen.dart';
 import 'course_form_dialog.dart';
 import 'course_learners_sheet.dart';
 import 'lesson_editor_screen.dart';
@@ -178,6 +179,17 @@ class _CourseEditorScreenState extends State<CourseEditorScreen> {
               appBar: AppBar(
                 title: Text(course.title),
                 actions: [
+                  IconButton(
+                    tooltip: 'Report',
+                    icon: const Icon(Icons.insights_outlined),
+                    onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => CourseReportScreen(
+                        orgId: _orgId,
+                        course: course,
+                        limitLearnerReportTo: _isAdmin ? null : {course.id},
+                      ),
+                    )),
+                  ),
                   IconButton(
                     tooltip: 'Learners',
                     icon: const Icon(Icons.groups_outlined),
