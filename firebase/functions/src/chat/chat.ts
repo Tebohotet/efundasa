@@ -277,6 +277,15 @@ export const chatOptions: ChatServerOptions = {
   canSend,
   displayName,
   limits: { perMinute: 15, perDay: 300, mediaPerDay: 30 },
+  // Phones and browsers: one doc per device (chatPushTokens/{token}, uid = who is signed in on it), so a
+  // device that changes hands stops getting the first person's messages.
+  pushTokens: async (store: Firestore, uid: string) =>
+    (await store.collection('chatPushTokens').where('uid', '==', uid).limit(20).get()).docs.map((d) => d.id),
+  removePushTokens: async (store: Firestore, _uid: string, tokens: string[]) => {
+    const batch = store.batch();
+    for (const t of tokens) batch.delete(store.collection('chatPushTokens').doc(t));
+    await batch.commit();
+  },
   jobsRegion: 'europe-west1',
   releaseNeedsBothOffices: true,
   exportOwnLocation: false,

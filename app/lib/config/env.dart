@@ -17,6 +17,12 @@ class Env {
   /// Demo project id used by the emulators (must match firebase/tests/package.json).
   static const String emulatorProjectId = 'demo-efundasa';
 
+  /// Web push key per project (Firebase console → Project settings → Cloud Messaging → Web Push certificates →
+  /// Key pair). It is public (every browser receives it), so it may be in the code. Empty: no web notifications.
+  static const String _webPushKeyDev = '';
+  static const String _webPushKeyProd = '';
+  static String get webPushKey => isProd ? _webPushKeyProd : _webPushKeyDev;
+
   /// Region of the Cloud Functions (must match firebase/functions/src/config.ts).
   static const String functionsRegion = 'africa-south1';
 }

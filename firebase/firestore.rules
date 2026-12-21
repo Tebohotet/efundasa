@@ -355,6 +355,18 @@ service cloud.firestore {
     // efunda_chat:begin  (copied from efunda_chat_functions/rules - change it there, then paste again)
     // Conversations live under the app's chat root (CatholicSA: chats). Members read; nobody writes
     // directly - every message goes through the chatSend function, which splits off and seals the location.
+    // Chat notifications: one doc per device, id = its push token. Whoever signs in on the device takes it
+    // over. Only the server reads them all (to send); a person sees only their own.
+    match /chatPushTokens/{token} {
+      allow read: if signedIn() && resource.data.uid == uid();
+      allow create, update: if signedIn() && token.size() <= 400
+        && request.resource.data.keys().hasOnly(['uid', 'platform', 'updatedAt'])
+        && request.resource.data.uid == uid()
+        && request.resource.data.platform is string && request.resource.data.platform.size() <= 20
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if signedIn() && resource.data.uid == uid();
+    }
+
     match /chats/{conversationId} {
       allow read: if request.auth != null && request.auth.uid in resource.data.members;
       allow write: if false;

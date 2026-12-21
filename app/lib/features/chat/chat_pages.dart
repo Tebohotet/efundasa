@@ -1,11 +1,32 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:efunda_chat/efunda_chat.dart' hide AuditEntry;
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+
+import '../../config/env.dart';
 
 /// The app's navigator and messenger, so a chat notification can open the chat from anywhere (main.dart).
 final appNavigatorKey = GlobalKey<NavigatorState>();
 final appMessengerKey = GlobalKey<ScaffoldMessengerState>();
+
+/// Saves this device for chat notifications (after sign-in, not on classroom devices or class codes).
+/// Nothing happens on Windows and Linux, or on the web until Env.webPushKey is filled in.
+Future<void> registerChatPush() async {
+  if (Env.useEmulators) return;
+  await ChatPush.register(
+    webVapidKey: Env.webPushKey,
+    save: (token) async {
+      final uid = FirebaseAuth.instance.currentUser?.uid;
+      if (uid == null) return;
+      await FirebaseFirestore.instance.collection('chatPushTokens').doc(token).set({
+        'uid': uid,
+        'platform': kIsWeb ? 'web' : defaultTargetPlatform.name,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    },
+  );
+}
 
 /// Opens one chat full screen.
 void openChat(BuildContext context, String conversationId) =>

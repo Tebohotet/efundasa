@@ -1,4 +1,3 @@
-import 'package:efunda_chat/efunda_chat.dart' hide AuditEntry;
 import 'package:efunda_core/efunda_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -60,6 +59,7 @@ class _HomeShellState extends State<HomeShell> {
   void initState() {
     super.initState();
     AppLog.currentOrgId = () => widget.membership.orgId;
+    if (!widget.membership.hasNoLogin) registerChatPush();
   }
 
   @override
