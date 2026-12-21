@@ -1,18 +1,27 @@
+import 'package:efunda_chat/efunda_chat.dart' hide AuditEntry;
+import 'package:efunda_core/efunda_core.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/repository.dart';
+import '../../data/template_repository.dart';
 import '../../models/models.dart';
 import '../../services/functions_api.dart';
 import '../../widgets/sign_out.dart';
+import '../admin/audit_log_screen.dart';
+import '../admin/super_admin_page.dart';
+import '../chat/chat_pages.dart';
 import '../join/join_with_code_screen.dart';
+import '../reports/reports_tab.dart';
+import '../settings/sign_in_settings.dart';
 import 'admin_home.dart';
 import 'learner_home.dart';
 import 'parent_home.dart';
 import 'teacher_home.dart';
 
-/// Frame around every home screen: organisation name, role, switch and sign-out.
-/// The body is chosen by the person's role in this organisation.
+/// Frame around every home screen, built on the shared template (efunda_core EfundaShell):
+/// organisation name, role, profile menu, and navigation that fits the screen (bottom bar on
+/// phones, side rail on tablets and PCs). The pages depend on the person's role here.
 class HomeShell extends StatefulWidget {
   const HomeShell({
     super.key,
@@ -32,51 +41,160 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> {
-  late final Future<Org?> _org = widget.repo.getOrg(widget.membership.orgId);
+  // The organisation and the platform-staff claim are loaded together, so the navigation
+  // is built once with the right pages.
+  late final Future<(Org?, bool)> _setup = () async {
+    final org = await widget.repo.getOrg(widget.membership.orgId);
+    final token = await widget.user.getIdTokenResult();
+    return (org, token.claims?['platformAdmin'] == true);
+  }();
+
+  // Two listeners (title-bar streak and the progress page): one stream each.
+  late final Stream<Engagement> _streak = _watchEngagement();
+  late final Stream<Engagement> _engagement = _watchEngagement();
+
+  Stream<Engagement> _watchEngagement() =>
+      TemplateRepository().watchEngagement(widget.membership.orgId, widget.membership.uid);
+
+  @override
+  void initState() {
+    super.initState();
+    AppLog.currentOrgId = () => widget.membership.orgId;
+  }
 
   @override
   Widget build(BuildContext context) {
-    final m = widget.membership;
-    return Scaffold(
-      appBar: AppBar(
-        title: FutureBuilder<Org?>(
-          future: _org,
-          builder: (context, snap) => Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(snap.data?.name ?? 'eFundaSA'),
-              Text(
-                m.isDevice ? 'Classroom device · ${m.displayName}' : '${m.displayName} · ${Roles.label(m.role)}',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ],
-          ),
-        ),
-        // Classroom devices: no sign-out or switching for learners; one teacher button instead.
-        actions: m.isDevice
-            ? [
-                IconButton(
-                  tooltip: 'Teacher options',
-                  icon: const Icon(Icons.admin_panel_settings_outlined),
-                  onPressed: () => _teacherOptions(context),
-                ),
-              ]
-            : [
-          IconButton(
-            tooltip: 'Switch organisation',
-            icon: const Icon(Icons.swap_horiz),
-            onPressed: widget.onSwitchOrg,
-          ),
-          IconButton(
-            tooltip: 'Sign out',
-            icon: const Icon(Icons.logout),
-            onPressed: () => confirmSignOut(context),
-          ),
-        ],
-      ),
-      body: _bodyFor(m),
+    return FutureBuilder<(Org?, bool)>(
+      future: _setup,
+      builder: (context, snap) {
+        if (!snap.hasData && !snap.hasError) {
+          return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        }
+        final (org, platformAdmin) = snap.data ?? (null, false);
+        return _shell(context, org, platformAdmin);
+      },
     );
+  }
+
+  Widget _shell(BuildContext context, Org? org, bool platformAdmin) {
+    final m = widget.membership;
+    final orgName = org?.name ?? 'eFundaSA';
+    final showStreak = m.role == Roles.learner && !m.isDevice;
+    return EfundaShell(
+      title: orgName,
+      subtitle: m.isDevice ? 'Classroom device · ${m.displayName}' : '${m.displayName} · ${Roles.label(m.role)}',
+      destinations: [
+        ..._destinationsFor(m),
+        // Chat: not on shared classroom devices or class-code sessions (nobody to answer to).
+        if (!m.hasNoLogin)
+          ShellDestination(
+            label: 'Messages',
+            icon: Icons.forum_outlined,
+            selectedIcon: Icons.forum,
+            builder: (_) => const MessagesPage(),
+          ),
+        if (platformAdmin && !m.isDevice)
+          ShellDestination(
+            label: 'Super admin',
+            icon: Icons.shield_outlined,
+            selectedIcon: Icons.shield,
+            builder: (_) => SuperAdminPage(repo: widget.repo),
+          ),
+      ],
+      actions: [
+        if (showStreak)
+          StreamBuilder<Engagement>(
+            stream: _streak,
+            builder: (context, snap) => Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              child: StreakChip(engagement: snap.data ?? Engagement.empty, today: dayKey(DateTime.now())),
+            ),
+          ),
+        // Classroom devices: no sign-out or switching for learners; one teacher button instead.
+        if (m.isDevice)
+          IconButton(
+            tooltip: 'Teacher options',
+            icon: const Icon(Icons.admin_panel_settings_outlined),
+            onPressed: () => _teacherOptions(context),
+          ),
+      ],
+      profileMenu: m.isDevice
+          ? null
+          : ProfileMenu(
+              name: m.displayName,
+              detail: '${Roles.label(m.role)} · $orgName',
+              photoUrl: widget.user.photoURL,
+              items: [
+                if (Roles.isAdmin(m.role))
+                  ProfileMenuItem(
+                    label: 'Activity log',
+                    icon: Icons.history,
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => AuditLogScreen(orgId: m.orgId, orgName: orgName, repo: widget.repo),
+                    )),
+                  ),
+                if (Roles.isAdmin(m.role))
+                  ProfileMenuItem(
+                    label: 'School chat settings',
+                    icon: Icons.forum_outlined,
+                    onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(
+                      builder: (_) => SchoolChatSettingsPage(orgId: m.orgId),
+                    )),
+                  ),
+                if (!m.hasNoLogin) ProfileMenuItem(label: 'Get help', icon: Icons.help_outline, onTap: () => startHelpChat(context)),
+                ProfileMenuItem(label: 'Switch organisation', icon: Icons.swap_horiz, onTap: widget.onSwitchOrg),
+                ProfileMenuItem(
+                  label: 'Sign out',
+                  icon: Icons.logout,
+                  danger: true,
+                  dividerBefore: true,
+                  onTap: () => confirmSignOut(context),
+                ),
+              ],
+            ),
+    );
+  }
+
+  List<ShellDestination> _destinationsFor(Membership m) {
+    final repo = widget.repo;
+    switch (m.role) {
+      case Roles.owner:
+      case Roles.admin:
+        return [
+          ShellDestination(label: 'People', icon: Icons.people_outline, selectedIcon: Icons.people,
+              builder: (_) => AdminPeoplePage(me: m, repo: repo)),
+          ShellDestination(label: 'Courses', icon: Icons.menu_book_outlined, selectedIcon: Icons.menu_book,
+              builder: (_) => AdminCoursesPage(membership: m, repo: repo)),
+          ShellDestination(label: 'Reports', icon: Icons.insights_outlined, selectedIcon: Icons.insights,
+              builder: (_) => ReportsTab(orgId: m.orgId)),
+          ShellDestination(label: 'Settings', icon: Icons.settings_outlined, selectedIcon: Icons.settings,
+              builder: (_) => SignInSettings(orgId: m.orgId, repo: repo)),
+        ];
+      case Roles.teacher:
+        return [
+          ShellDestination(label: 'Courses', icon: Icons.menu_book_outlined, selectedIcon: Icons.menu_book,
+              builder: (_) => TeacherHome(membership: m, repo: repo)),
+        ];
+      case Roles.learner:
+        return [
+          ShellDestination(label: 'Courses', icon: Icons.menu_book_outlined, selectedIcon: Icons.menu_book,
+              builder: (_) => LearnerHome(membership: m, repo: repo)),
+          // A shared classroom device has no personal streak.
+          if (!m.isDevice)
+            ShellDestination(label: 'My progress', icon: Icons.emoji_events_outlined, selectedIcon: Icons.emoji_events,
+                builder: (_) => _MyProgress(stream: _engagement)),
+        ];
+      case Roles.parent:
+        return [
+          ShellDestination(label: 'Children', icon: Icons.family_restroom,
+              builder: (_) => ParentHome(membership: m, repo: repo)),
+        ];
+      default:
+        return [
+          ShellDestination(label: 'Home', icon: Icons.home_outlined,
+              builder: (_) => Center(child: Text('Unknown role "${m.role}". Contact your administrator.'))),
+        ];
+    }
   }
 
   Future<void> _teacherOptions(BuildContext context) async {
@@ -154,21 +272,29 @@ class _HomeShellState extends State<HomeShell> {
     }
     await FirebaseAuth.instance.signOut();
   }
+}
 
-  Widget _bodyFor(Membership m) {
-    final repo = widget.repo;
-    switch (m.role) {
-      case Roles.owner:
-      case Roles.admin:
-        return AdminHome(membership: m, repo: repo);
-      case Roles.teacher:
-        return TeacherHome(membership: m, repo: repo);
-      case Roles.learner:
-        return LearnerHome(membership: m, repo: repo);
-      case Roles.parent:
-        return ParentHome(membership: m, repo: repo);
-      default:
-        return Center(child: Text('Unknown role "${m.role}". Contact your administrator.'));
-    }
+/// Learner: streak, points and badges (worked out by the server).
+class _MyProgress extends StatelessWidget {
+  const _MyProgress({required this.stream});
+
+  final Stream<Engagement> stream;
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<Engagement>(
+      stream: stream,
+      builder: (context, snap) => ListView(
+        padding: const EdgeInsets.all(12),
+        children: [
+          EngagementCard(engagement: snap.data ?? Engagement.empty, today: dayKey(DateTime.now())),
+          const Padding(
+            padding: EdgeInsets.all(8),
+            child: Text('Finish a lesson to earn 10 points. Finish a whole course for 50 more. '
+                'Learn every day to build your streak.'),
+          ),
+        ],
+      ),
+    );
   }
 }

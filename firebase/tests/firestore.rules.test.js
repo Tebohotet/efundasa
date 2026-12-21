@@ -7,7 +7,8 @@ import {
   initializeTestEnvironment,
 } from '@firebase/rules-unit-testing';
 import {
-  collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, orderBy, query, setDoc, updateDoc, where,
+  addDoc, collection, collectionGroup, deleteDoc, doc, getDoc, getDocs, orderBy, query, serverTimestamp, setDoc,
+  updateDoc, where,
 } from 'firebase/firestore';
 
 const ORG = 'sunrise';
@@ -539,5 +540,70 @@ describe('reports (Step 7)', () => {
 
   test('staff of another organisation read nothing', async () => {
     await assertFails(getDocs(collection(as('outsider'), `orgs/${ORG}/progress`)));
+  });
+});
+
+describe('streaks and points (template)', () => {
+  beforeEach(async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), `orgs/${ORG}/engagement/learner1`), { xp: 10, streak: 1, badges: ['first_lesson'] });
+    });
+  });
+
+  test('the learner, staff and the linked parent can read it', async () => {
+    for (const who of ['learner1', 'teacher1', 'admin1', 'parent1']) {
+      await assertSucceeds(getDoc(doc(as(who), `orgs/${ORG}/engagement/learner1`)));
+    }
+  });
+
+  test('other learners, unlinked parents and other organisations cannot', async () => {
+    for (const who of ['learner2', 'parent2', 'outsider']) {
+      await assertFails(getDoc(doc(as(who), `orgs/${ORG}/engagement/learner1`)));
+    }
+  });
+
+  test('nobody can give themself points', async () => {
+    await assertFails(setDoc(doc(as('learner1'), `orgs/${ORG}/engagement/learner1`), { xp: 9999 }));
+    await assertFails(updateDoc(doc(as('admin1'), `orgs/${ORG}/engagement/learner1`), { xp: 9999 }));
+    await assertFails(getDoc(doc(as('learner1'), `orgs/${ORG}/engagement/learner1/awarded/${LESSON}`)));
+  });
+});
+
+describe('app error logs (template)', () => {
+  const entry = (extra = {}) => ({ level: 'error', message: 'Something broke', platform: 'web', at: serverTimestamp(), ...extra });
+
+  test('a signed-in app adds an entry; classroom devices too', async () => {
+    await assertSucceeds(addDoc(collection(as('learner1'), 'appLogs'), entry({ userId: 'learner1', orgId: ORG })));
+    await assertSucceeds(addDoc(collection(as('device1', { firebase: { sign_in_provider: 'anonymous' } }), 'appLogs'), entry()));
+  });
+
+  test('refused: not signed in, someone else\'s user id, wrong level, extra fields, too long', async () => {
+    await assertFails(addDoc(collection(env.unauthenticatedContext().firestore(), 'appLogs'), entry()));
+    await assertFails(addDoc(collection(as('learner1'), 'appLogs'), entry({ userId: 'learner2' })));
+    await assertFails(addDoc(collection(as('learner1'), 'appLogs'), entry({ level: 'panic' })));
+    await assertFails(addDoc(collection(as('learner1'), 'appLogs'), entry({ idNumber: '123' })));
+    await assertFails(addDoc(collection(as('learner1'), 'appLogs'), entry({ message: 'x'.repeat(2001) })));
+    await assertFails(addDoc(collection(as('learner1'), 'appLogs'), entry({ at: new Date(2020, 1, 1) })));
+  });
+
+  test('only platform staff read or clear the logs', async () => {
+    await env.withSecurityRulesDisabled(async (ctx) => {
+      await setDoc(doc(ctx.firestore(), 'appLogs/e1'), { level: 'error', message: 'x' });
+    });
+    await assertFails(getDocs(collection(as('owner1'), 'appLogs')));
+    await assertFails(getDoc(doc(as('learner1'), 'appLogs/e1')));
+    await assertSucceeds(getDocs(collection(as('staff', { platformAdmin: true }), 'appLogs')));
+    await assertSucceeds(deleteDoc(doc(as('staff', { platformAdmin: true }), 'appLogs/e1')));
+    await assertFails(updateDoc(doc(as('learner1'), 'appLogs/e1'), { message: 'y' }));
+  });
+
+  test('the queries the Super admin screens use', async () => {
+    const staff = as('staff', { platformAdmin: true });
+    await assertSucceeds(getDocs(collection(staff, 'orgs')));
+    await assertSucceeds(getDocs(query(collection(staff, 'appLogs'), orderBy('at', 'desc'))));
+    await assertSucceeds(getDocs(query(collection(staff, `orgs/${ORG}/auditLog`), orderBy('at', 'desc'))));
+    await assertSucceeds(getDocs(query(collection(as('admin1'), `orgs/${ORG}/auditLog`), orderBy('at', 'desc'))));
+    await assertFails(getDocs(collection(as('owner1'), 'orgs')));
+    await assertFails(getDocs(query(collection(as('teacher1'), `orgs/${ORG}/auditLog`), orderBy('at', 'desc'))));
   });
 });

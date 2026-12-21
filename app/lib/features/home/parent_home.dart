@@ -1,6 +1,8 @@
+import 'package:efunda_core/efunda_core.dart';
 import 'package:flutter/material.dart';
 
 import '../../data/repository.dart';
+import '../../data/template_repository.dart';
 import '../../models/models.dart';
 import '../../widgets/async_views.dart';
 import '../parent/child_course_screen.dart';
@@ -43,6 +45,7 @@ class ParentHome extends StatelessWidget {
                   title: Text(child.learnerDisplayName),
                   subtitle: Text('You are linked as ${_relationships[child.relationship] ?? child.relationship}'),
                   children: [
+                    _ChildEngagement(orgId: membership.orgId, learnerUid: child.learnerUid),
                     LearnerCourses(
                       orgId: membership.orgId,
                       learnerUid: child.learnerUid,
@@ -60,6 +63,32 @@ class ParentHome extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// The child's streak, points and badges. Stateful so the listener is made once.
+class _ChildEngagement extends StatefulWidget {
+  const _ChildEngagement({required this.orgId, required this.learnerUid});
+
+  final String orgId;
+  final String learnerUid;
+
+  @override
+  State<_ChildEngagement> createState() => _ChildEngagementState();
+}
+
+class _ChildEngagementState extends State<_ChildEngagement> {
+  late final Stream<Engagement> _stream = TemplateRepository().watchEngagement(widget.orgId, widget.learnerUid);
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<Engagement>(
+      stream: _stream,
+      builder: (context, snap) => Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: EngagementCard(engagement: snap.data ?? Engagement.empty, today: dayKey(DateTime.now())),
+      ),
     );
   }
 }

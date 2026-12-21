@@ -18,7 +18,8 @@ class Repository {
         .collectionGroup('members')
         .where('uid', isEqualTo: uid)
         .snapshots()
-        .map((s) => s.docs.map(Membership.fromDoc).toList());
+        // Chats keep their own members/{uid} entries (efunda_chat); only orgs/{orgId}/members are schools.
+        .map((s) => s.docs.where((d) => d.reference.parent.parent?.parent.id == 'orgs').map(Membership.fromDoc).toList());
   }
 
   Future<Org?> getOrg(String orgId) async {

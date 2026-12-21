@@ -1,8 +1,10 @@
+import 'package:efunda_chat/efunda_chat.dart' hide AuditEntry;
 import 'package:flutter/material.dart';
 
 import '../../data/repository.dart';
 import '../../models/models.dart';
 import '../../widgets/async_views.dart';
+import '../chat/chat_pages.dart';
 
 /// A parent's view of one child's progress in one course: every published lesson with a tick and
 /// the date it was completed. Parents see titles only (from the course outline), not lesson content.
@@ -42,7 +44,22 @@ class _ChildCourseScreenState extends State<ChildCourseScreen> {
   Widget build(BuildContext context) {
     final course = widget.course;
     return Scaffold(
-      appBar: AppBar(title: Text('${widget.child.learnerDisplayName} · ${course.title}')),
+      appBar: AppBar(
+        title: Text('${widget.child.learnerDisplayName} · ${course.title}'),
+        actions: [
+          IconButton(
+            tooltip: 'Message the teacher',
+            icon: const Icon(Icons.chat_bubble_outline),
+            onPressed: () => ChatButton.start(
+              context,
+              to: '@teacher',
+              about: ChatContext('learner', '${widget.orgId}/${widget.child.learnerUid}/${course.id}',
+                  title: '${widget.child.learnerDisplayName} · ${course.title}'),
+              onOpen: openChat,
+            ),
+          ),
+        ],
+      ),
       body: StreamView<List<Progress>>(
         stream: _progress,
         builder: (context, progress) {

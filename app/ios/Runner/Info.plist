@@ -66,5 +66,13 @@
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>eFundaSA keeps the place a chat message was sent from sealed for safety. Nobody in the chat sees it.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>eFundaSA uses the microphone to record voice notes in chats.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>eFundaSA uses the camera for photos in chats.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>eFundaSA lets you send photos and videos from your library in chats.</string>
 </dict>
 </plist>

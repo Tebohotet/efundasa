@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'brand.dart';
 import 'config/env.dart';
 import 'features/auth/auth_gate.dart';
+import 'features/chat/chat_pages.dart' show appMessengerKey, appNavigatorKey;
 
 class EFundaSAApp extends StatelessWidget {
   const EFundaSAApp({super.key});
@@ -10,6 +11,8 @@ class EFundaSAApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: appNavigatorKey,
+      scaffoldMessengerKey: appMessengerKey,
       title: 'eFundaSA',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(

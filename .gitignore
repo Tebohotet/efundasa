@@ -39,3 +39,6 @@ build/
 .DS_Store
 ._*
 Thumbs.db
+
+# Local package overrides (see app/pubspec_overrides.yaml.example)
+pubspec_overrides.yaml

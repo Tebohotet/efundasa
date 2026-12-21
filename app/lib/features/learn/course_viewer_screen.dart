@@ -1,9 +1,12 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:efunda_chat/efunda_chat.dart' hide AuditEntry;
 import 'package:flutter/material.dart';
 
 import '../../data/learning_repository.dart';
 import '../../data/repository.dart';
 import '../../models/models.dart';
 import '../../widgets/async_views.dart';
+import '../chat/chat_pages.dart';
 import 'lesson_viewer_screen.dart';
 
 /// A learner's view of one course: published lessons in order, ticks for completed ones,
@@ -102,7 +105,36 @@ class _CourseViewerScreenState extends State<CourseViewerScreen> {
   Widget build(BuildContext context) {
     final course = widget.course;
     return Scaffold(
-      appBar: AppBar(title: Text(course.title)),
+      appBar: AppBar(
+        title: Text(course.title),
+        actions: [
+          // Chat only for learners with their own login (not class codes or classroom devices).
+          if (!widget.me.hasNoLogin) ...[
+            IconButton(
+              tooltip: 'Class chat',
+              icon: const Icon(Icons.forum_outlined),
+              onPressed: () => openClassChat(context, orgId: _orgId, courseId: course.id, courseTitle: course.title),
+            ),
+            FutureBuilder<DocumentSnapshot<Map<String, dynamic>>>(
+              future: FirebaseFirestore.instance.collection('orgs').doc(_orgId).get(),
+              builder: (context, snap) {
+                final chat = snap.data?.data()?['settings'] is Map ? (snap.data!.data()!['settings'] as Map)['chat'] : null;
+                if (chat is! Map || chat['teacherLearner'] != true) return const SizedBox.shrink();
+                return IconButton(
+                  tooltip: 'Message my teacher',
+                  icon: const Icon(Icons.chat_bubble_outline),
+                  onPressed: () => ChatButton.start(
+                    context,
+                    to: '@teacher',
+                    about: ChatContext('course', '$_orgId/${course.id}', title: course.title),
+                    onOpen: openChat,
+                  ),
+                );
+              },
+            ),
+          ],
+        ],
+      ),
       body: StreamView<List<Lesson>>(
         stream: _lessons,
         builder: (context, lessons) {

@@ -2,7 +2,7 @@
 
 The single place for where eFundaSA stands. Updated with every step and pushed to GitHub with it.
 
-Last updated: 2026-12-13 (Step 8 prepared)
+Last updated: 2026-12-17 (Template step T1: efunda_core)
 
 ## Where we are
 
@@ -17,6 +17,9 @@ Last updated: 2026-12-13 (Step 8 prepared)
 - **Step 6:** parents see each linked child's courses with "x of y lessons completed", last activity, and a lesson-by-lesson page with completion dates (D28). Course outline kept by a Cloud Function trigger.
 - **Step 7:** reports. Course report (every learner: progress, last active, filter inactive 7+ days, sort), learner report (all courses), admin Reports tab (learners, active this week, courses, devices, one line per course), CSV export for Excel (D29). Uses file_saver 0.4.
 - **Tests:** 11 unit, 81 rules (73 Firestore + 8 Storage) and 48 function tests all pass, and `flutter analyze` is clean (2026-12-13).
+
+**Built, waiting for Teboho's test run:**
+- **Template T1 (D31, `docs/template.md`):** shared package `efunda_core` (own repo) with the adaptive navigation (bottom bar on phones, side rail on PCs), profile menu, admin hub, error logs, streak/points/badges display and feature flags. eFundaSA now uses it: pages per role, streak for learners and parents (worked out on the server, `onProgressWritten`), Activity log for admins, Super admin (organisations, error logs) for platform staff. New script `npm run set-platform-admin`.
 
 **Prepared, waiting for Teboho (Firebase console and deploy):**
 - **Step 8:** two projects (dev, prod) in africa-south1 on Blaze (D30); app switches with `APP_ENV`; organisation setup script; web hosting; Windows and Android builds; pilot checklist. Follow `docs/deploy.md`.
@@ -46,11 +49,20 @@ Last updated: 2026-12-13 (Step 8 prepared)
 **Step 8: pilot (prepared: follow docs/deploy.md)**
 - Real Firebase project in Johannesburg (africa-south1) on the Blaze plan, deploy, and try it with the independent school on their PCs and tablets.
 
+**Template (one template for all apps, D31): T1 built; next T2-T5 in `docs/template.md`**
+- T2 branding per organisation, T3 feature flags page, T4 View as and first-run tips, T5 profile and settings (delete account), then `efunda_lms` for CatholicSA.
+
+**Not tested yet on a real device (needed before the pilot):**
+- PDF and video upload and opening; offline save on Windows and Android; CSV download.
+- Windows build (Developer Mode for pdfrx) and Android APK.
+- Real Google, Microsoft and phone sign-in (only the emulator so far).
+- Storage CORS for PDFs on the web; everything in `docs/deploy.md` (dev project first).
+
 **Later phases** (everything the old system had, see `old-system-features.md`):
 - Course structure and tools: sections/modules, categories, clone, learner notes, free tags.
 - Communication: announcements, course updates, discussions, messages, bulk email, WhatsApp, push.
 - Assessments: assignments, quizzes, gradings, term reports.
-- Achievements: badges and certificates.
+- Achievements: certificates (streaks, points and badges are in, T1).
 - Content import: SCORM packages.
 - Payments (Udemy-style): pricing, sales, invoices, payouts.
 - Organisation branding and public page; self sign-up and subscription plans.

@@ -198,3 +198,11 @@ The Step 2 app uses plain Flutter (StreamBuilder, setState) and three Firebase p
 
 **Decision:** `efundasa-dev` for testing with made-up data and `efundasa-prod` for real organisations, both in africa-south1 on the Blaze plan. The app picks one at build time with `--dart-define=APP_ENV=dev|prod` (default dev, so a build never reaches real data by accident) and shows a **TEST** label on dev. Real organisations are created with `firebase/tests/admin-create-org.js` (service-account key kept outside the repo). Step-by-step: `docs/deploy.md`.
 **Why:** real children's data (POPIA) never mixes with test data, and changes are tried on dev first.
+
+## D31. One template for every eFundaSA app: the efunda_core package (2026-12-17)
+
+**Decision:** The parts every app needs (navigation shell, profile menu, admin hub, error logs, streak/points/badges display, feature flags) live in a shared Flutter package, `efunda_core`, in its own GitHub repo (`TebohoTet/efunda_core`), used through a git dependency, like `efunda_maps` and `efunda_docs`. The package has **no Firebase and no data**: each app plugs in its own storage (e.g. `FirestoreLogSink`). The LMS features move into a second package, `efunda_lms`, later, so CatholicSA can run courses too. Ideas come from CatholicSA (read only; nothing there was changed). Details: `docs/template.md`.
+**Why:** one template, many apps; fixes and new features reach every app; each app keeps its own data and rules (POPIA: purpose limitation).
+**Points and streaks are worked out on the server** (`onProgressWritten`, `functions/src/engagement/`), not in the app as CatholicSA does today, so learners cannot give themselves points. 10 points per lesson, 50 per finished course, each given once (un-ticking and ticking again gives nothing). Streak days are counted in South African time. Classroom devices get no streak display (shared device).
+**Error logs:** `appLogs`, top level. Any signed-in app may add an entry with fixed fields (rules); only platform staff read or clear them. Errors before sign-in are not stored. Log text must never contain names, ID numbers or children's details.
+**Limits:** `efunda_core` changes must be pushed to GitHub before other machines see them (for local work use `app/pubspec_overrides.yaml`). The streak shows 0 once a day is missed; there is no "streak freeze".

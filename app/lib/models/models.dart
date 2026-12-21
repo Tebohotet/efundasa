@@ -483,3 +483,27 @@ class GuardianLink {
     );
   }
 }
+
+/// orgs/{orgId}/auditLog/{id}: who did what, written only by the server.
+class AuditEntry {
+  AuditEntry({required this.id, required this.action, required this.actorUid, this.targetUid, this.details = const {}, this.at});
+
+  final String id;
+  final String action;
+  final String actorUid;
+  final String? targetUid;
+  final Json details;
+  final DateTime? at;
+
+  factory AuditEntry.fromDoc(DocumentSnapshot<Json> doc) {
+    final d = doc.data() ?? const {};
+    return AuditEntry(
+      id: doc.id,
+      action: _str(d, 'action', '?'),
+      actorUid: _str(d, 'actorUid', '?'),
+      targetUid: d['targetUid'] is String ? d['targetUid'] as String : null,
+      details: d['details'] is Map ? Map<String, dynamic>.from(d['details'] as Map) : const {},
+      at: (d['at'] as Timestamp?)?.toDate(),
+    );
+  }
+}

@@ -161,6 +161,15 @@ Created and changed only by Cloud Functions. Readable by owners, admins and teac
 ### `auditLog/{id}`
 Written only by Cloud Functions (server). Admins can read. Clients can never write.
 
+### `engagement/{learnerUid}` (template T1, D31)
+`{ learnerUid, xp, streak, bestStreak, lastActiveDate ('YYYY-MM-DD', SA time), lessonsCompleted, coursesCompleted, badges[], updatedAt }`.
+Written only by the `onProgressWritten` trigger. Read by the learner, staff, linked parents and platform staff.
+Sub-collection `awarded/{lessonId | course_<courseId>}`: what was already rewarded; server only.
+
+## `appLogs/{id}` (top level, template T1)
+`{ level ('info'|'warning'|'error'), message (≤ 2000), source?, stack? (≤ 4000), userId? (must be the writer), orgId?, appVersion?, platform?, at (server time) }`.
+Any signed-in app may add; only platform staff read or delete. No personal details in the text.
+
 ## Cloud Storage paths
 
 | Path | Read | Write |

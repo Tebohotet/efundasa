@@ -1,11 +1,13 @@
 import 'dart:math' as math;
 
+import 'package:efunda_chat/efunda_chat.dart' hide AuditEntry;
 import 'package:flutter/material.dart';
 
 import '../../data/repository.dart';
 import '../../models/models.dart';
 import '../../services/functions_api.dart';
 import '../../widgets/async_views.dart';
+import '../chat/chat_pages.dart';
 
 /// Who is enrolled in one course, with "Enrol learners" and remove (admins and teachers of the course).
 Future<void> showCourseLearners(BuildContext context, {required String orgId, required Course course, required Repository repo}) {
@@ -95,6 +97,20 @@ class _CourseLearnersState extends State<_CourseLearners> {
             appBar: AppBar(
               automaticallyImplyLeading: false,
               title: Text('Learners · ${widget.course.title}'),
+              actions: [
+                TextButton.icon(
+                  icon: const Icon(Icons.forum_outlined),
+                  label: const Text('Class chat'),
+                  onPressed: () => openClassChat(
+                    context,
+                    orgId: widget.orgId,
+                    courseId: widget.course.id,
+                    courseTitle: widget.course.title,
+                    asTeacher: true,
+                    learnerUids: [for (final m in enrolled) if (!m.hasNoLogin && m.isActive) m.uid],
+                  ),
+                ),
+              ],
             ),
             floatingActionButton: FloatingActionButton.extended(
               onPressed: _busy || candidates.isEmpty ? null : () => _enrol(candidates),
@@ -119,11 +135,31 @@ class _CourseLearnersState extends State<_CourseLearners> {
                             if (m.isCodeOnly) 'Class code',
                             if (!m.isActive) m.status,
                           ].join(' · ')),
-                          trailing: IconButton(
-                            tooltip: 'Remove from course',
-                            icon: const Icon(Icons.person_remove_outlined),
-                            onPressed: _busy ? null : () => _remove(m),
-                          ),
+                          trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                            if (!m.hasNoLogin)
+                              PopupMenuButton<String>(
+                                tooltip: 'Message',
+                                icon: const Icon(Icons.chat_bubble_outline),
+                                onSelected: (v) => ChatButton.start(
+                                  context,
+                                  to: v == 'parent' ? '@parent' : m.uid,
+                                  about: v == 'parent'
+                                      ? ChatContext('learner', '${widget.orgId}/${m.uid}/${widget.course.id}',
+                                          title: '${m.displayName} · ${widget.course.title}')
+                                      : ChatContext('course', '${widget.orgId}/${widget.course.id}', title: widget.course.title),
+                                  onOpen: openChat,
+                                ),
+                                itemBuilder: (_) => const [
+                                  PopupMenuItem(value: 'parent', child: Text('Message their parent')),
+                                  PopupMenuItem(value: 'learner', child: Text('Message the learner')),
+                                ],
+                              ),
+                            IconButton(
+                              tooltip: 'Remove from course',
+                              icon: const Icon(Icons.person_remove_outlined),
+                              onPressed: _busy ? null : () => _remove(m),
+                            ),
+                          ]),
                         ),
                     ],
                   ),

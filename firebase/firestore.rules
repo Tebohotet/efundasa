@@ -289,6 +289,20 @@ service cloud.firestore {
         allow read: if isAdmin(orgId) || isPlatformAdmin();
         allow write: if false;
       }
+
+      // ----- streaks, points and badges: written only by the server (onProgressWritten) -----
+      match /engagement/{learnerUid} {
+        allow read: if isPlatformAdmin()
+          || isStaff(orgId)
+          || (isActiveMember(orgId) && learnerUid == uid())
+          || isLinkedParent(orgId, learnerUid);
+        allow write: if false;
+
+        // what was already awarded (so points are given once): server only
+        match /awarded/{markId} {
+          allow read, write: if false;
+        }
+      }
     }
 
     // ---------- class codes: created and used only through Cloud Functions ----------
@@ -305,12 +319,122 @@ service cloud.firestore {
       allow write: if false;
     }
 
+    // ---------- app error logs (efunda_core AppLog) ----------
+    // Any signed-in app (classroom devices too) may ADD an entry; only platform staff may read or
+    // clear them. Entries hold technical text only: the app never puts names, ID numbers or
+    // children's details in them.
+    match /appLogs/{logId} {
+      function optString(d, key, maxLen) {
+        return !(key in d) || isString(d[key], 1, maxLen);
+      }
+      function validLog() {
+        let d = request.resource.data;
+        return onlyKeys(['level', 'message', 'source', 'stack', 'userId', 'orgId', 'appVersion', 'platform', 'at'])
+          && d.level in ['info', 'warning', 'error']
+          && isString(d.message, 1, 2000)
+          && optString(d, 'source', 200)
+          && optString(d, 'stack', 4000)
+          && optString(d, 'orgId', 128)
+          && optString(d, 'appVersion', 40)
+          && optString(d, 'platform', 20)
+          && (!('userId' in d) || d.userId == uid())
+          && d.at == request.time;
+      }
+      allow create: if signedIn() && validLog();
+      allow read, delete: if isPlatformAdmin();
+      allow update: if false;
+    }
+
     // ---------- "which organisations am I in?" ----------
     // Lets the app run a collection-group query on members where uid == my uid.
     // Each person can only ever see their own membership records this way.
     match /{path=**}/members/{memberId} {
       allow read: if signedIn() && resource.data.uid == request.auth.uid;
     }
+
+    // efunda_chat:begin  (copied from efunda_chat_functions/rules - change it there, then paste again)
+    // Conversations live under the app's chat root (CatholicSA: chats). Members read; nobody writes
+    // directly - every message goes through the chatSend function, which splits off and seals the location.
+    match /chats/{conversationId} {
+      allow read: if request.auth != null && request.auth.uid in resource.data.members;
+      allow write: if false;
+
+      // Hidden (moderated) messages stay for evidence but members never read them, so the app's
+      // query must ask for removed == false.
+      match /messages/{messageId} {
+        allow read: if request.auth != null &&
+          request.auth.uid in get(/databases/$(database)/documents/chats/$(conversationId)).data.members &&
+          resource.data.removed == false;
+        allow write: if false;
+      }
+
+      // A member's own read marker, mute switch and unread count. Only by that member: the marker is
+      // "now", the count can only go back to 0 (the server adds to it).
+      match /members/{uid} {
+        allow read: if request.auth != null && request.auth.uid == uid;
+        allow update: if request.auth != null && request.auth.uid == uid &&
+          request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastReadAt', 'muted', 'unread']) &&
+          (!('lastReadAt' in request.resource.data.diff(resource.data).affectedKeys()) || request.resource.data.lastReadAt == request.time) &&
+          (!('unread' in request.resource.data.diff(resource.data).affectedKeys()) || request.resource.data.unread == 0) &&
+          request.resource.data.muted is bool;
+        allow create, delete: if false;
+      }
+    }
+
+    // The unread badge: a person's own chat entries across all conversations, in one query
+    // (where chat == true and uid == me).
+    match /{path=**}/members/{memberId} {
+      allow read: if request.auth != null && resource.data.chat == true && resource.data.uid == request.auth.uid;
+    }
+
+    // A person's own chat settings: consent, "don't message me", previews, push off, and who they blocked.
+    match /chatPrefs/{uid} {
+      allow read: if request.auth != null && request.auth.uid == uid;
+      allow create, update: if request.auth != null && request.auth.uid == uid &&
+        request.resource.data.keys().hasOnly(['consentVersion', 'consentAt', 'allowDirect', 'previews', 'pushOff', 'blocked']) &&
+        (!('blocked' in request.resource.data) || (request.resource.data.blocked is list && request.resource.data.blocked.size() <= 500)) &&
+        (!('consentVersion' in request.resource.data) || request.resource.data.consentVersion is int) &&
+        (!('consentAt' in request.resource.data) || request.resource.data.consentAt is timestamp) &&
+        (!('allowDirect' in request.resource.data) || request.resource.data.allowDirect is bool) &&
+        (!('previews' in request.resource.data) || request.resource.data.previews is bool) &&
+        (!('pushOff' in request.resource.data) || request.resource.data.pushOff is bool);
+      allow delete: if false;
+    }
+
+    // The location vault and its audit trail: closed to every app user, staff screen and developer
+    // tool. Only server functions (admin SDK) read or write them.
+    match /chatEvidence/{id} {
+      allow read, write: if false;
+    }
+    match /chatAudit/{id} {
+      allow read, write: if false;
+    }
+    // Reports (with the messages around the reported one) and sending-limit counters: server only.
+    // Moderators read reports through the chatListReports function, which checks who they are.
+    match /chatReports/{id} {
+      allow read, write: if false;
+    }
+    match /chatLimits/{uid} {
+      allow read, write: if false;
+    }
+    // Phase 3b - legal roles, lawful requests (two-person releases, hold lifts) and legal holds.
+    // Server only: the legal page reads them through chatLegalMe / chatLegalList / chatAuditList,
+    // which check the person's role every time. Roles are set from Cloud Shell (scripts/legal-role.js).
+    match /chatLegalRoles/{uid} {
+      allow read, write: if false;
+    }
+    match /chatLegalRequests/{id} {
+      allow read, write: if false;
+    }
+    match /chatHolds/{id} {
+      allow read, write: if false;
+    }
+    // Phase 4 - the helpdesk's saved replies per team: server only (chatSupportReplies checks the team).
+    // Support requests themselves are ordinary conversations (kind 'support') under the chat root above.
+    match /chatSavedReplies/{id} {
+      allow read, write: if false;
+    }
+    // efunda_chat:end
 
     // Everything else is denied by default.
   }

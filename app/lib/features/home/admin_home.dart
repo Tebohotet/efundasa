@@ -12,12 +12,12 @@ import '../courses/course_editor_screen.dart';
 import '../courses/course_learners_sheet.dart';
 import '../people/member_sheet.dart';
 import '../people/people_dialogs.dart';
-import '../reports/reports_tab.dart';
-import '../settings/sign_in_settings.dart';
 
-/// Owner/admin: people (invite, student accounts, remove), courses and sign-in settings.
-class AdminHome extends StatelessWidget {
-  const AdminHome({super.key, required this.membership, required this.repo});
+/// Owner/admin pages. The navigation (People, Courses, Reports, Settings) is in home_shell.dart.
+
+/// All courses of the organisation, with "New course".
+class AdminCoursesPage extends StatelessWidget {
+  const AdminCoursesPage({super.key, required this.membership, required this.repo});
 
   final Membership membership;
   final Repository repo;
@@ -25,58 +25,42 @@ class AdminHome extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final orgId = membership.orgId;
-    return DefaultTabController(
-      length: 4,
-      child: Column(
-        children: [
-          const TabBar(tabs: [Tab(text: 'People'), Tab(text: 'Courses'), Tab(text: 'Reports'), Tab(text: 'Sign-in')]),
-          Expanded(
-            child: TabBarView(
-              children: [
-                _PeopleTab(me: membership, repo: repo),
-                Scaffold(
-                  floatingActionButton: FloatingActionButton.extended(
-                    onPressed: () => createCourseFlow(context, me: membership, repo: repo),
-                    icon: const Icon(Icons.add),
-                    label: const Text('New course'),
+    return Scaffold(
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => createCourseFlow(context, me: membership, repo: repo),
+        icon: const Icon(Icons.add),
+        label: const Text('New course'),
+      ),
+      body: StreamView<List<Course>>(
+        stream: repo.watchAllCourses(orgId),
+        builder: (context, courses) => courses.isEmpty
+            ? const EmptyMessage(icon: Icons.menu_book, text: 'No courses yet. Tap "New course".')
+            : ListView(padding: const EdgeInsets.only(bottom: 88), children: [
+                for (final c in courses)
+                  _CourseTile(
+                    course: c,
+                    onOpen: () => openCourseEditor(context, me: membership, courseId: c.id, repo: repo),
+                    onCodes: () => showCourseCodes(context, orgId: orgId, course: c, repo: repo),
+                    onLearners: () => showCourseLearners(context, orgId: orgId, course: c, repo: repo),
                   ),
-                  body: StreamView<List<Course>>(
-                    stream: repo.watchAllCourses(orgId),
-                    builder: (context, courses) => courses.isEmpty
-                        ? const EmptyMessage(icon: Icons.menu_book, text: 'No courses yet. Tap "New course".')
-                        : ListView(padding: const EdgeInsets.only(bottom: 88), children: [
-                            for (final c in courses)
-                              _CourseTile(
-                                course: c,
-                                onOpen: () => openCourseEditor(context, me: membership, courseId: c.id, repo: repo),
-                                onCodes: () => showCourseCodes(context, orgId: orgId, course: c, repo: repo),
-                                onLearners: () => showCourseLearners(context, orgId: orgId, course: c, repo: repo),
-                              ),
-                          ]),
-                  ),
-                ),
-                ReportsTab(orgId: orgId),
-                SignInSettings(orgId: orgId, repo: repo),
-              ],
-            ),
-          ),
-        ],
+              ]),
       ),
     );
   }
 }
 
-class _PeopleTab extends StatefulWidget {
-  const _PeopleTab({required this.me, required this.repo});
+/// People: invite, student accounts, edit, remove.
+class AdminPeoplePage extends StatefulWidget {
+  const AdminPeoplePage({super.key, required this.me, required this.repo});
 
   final Membership me;
   final Repository repo;
 
   @override
-  State<_PeopleTab> createState() => _PeopleTabState();
+  State<AdminPeoplePage> createState() => _AdminPeoplePageState();
 }
 
-class _PeopleTabState extends State<_PeopleTab> {
+class _AdminPeoplePageState extends State<AdminPeoplePage> {
   late final String _orgId = widget.me.orgId;
   late final Stream<List<Membership>> _members = widget.repo.watchMembers(_orgId);
   late final Stream<List<Invite>> _invites = widget.repo.watchPendingInvites(_orgId);
