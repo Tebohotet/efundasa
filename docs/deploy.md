@@ -49,13 +49,27 @@ If `flutterfire configure` rejects a flag, run it without `--platforms` and pick
 
 ## C. Deploy the server (you, Git Bash)
 
+First, once per project, the **chat location key** (efunda_chat seals the place each chat message was sent from).
+A NEW random key for each project, never copied from dev:
+```bash
+cd /c/eFundaSA/efundasa/firebase
+firebase functions:secrets:get CHAT_LOCATION_KEY --project prod   # "not found"? then set it:
+node -e "process.stdout.write(require('crypto').randomBytes(32).toString('base64'))" | firebase functions:secrets:set CHAT_LOCATION_KEY --data-file=- --project prod
+```
+Never set it again once it exists, and never destroy its versions: a new key makes every location sealed so far
+unreadable, including for a lawful release. Secret Manager keeps it; do not copy it anywhere else.
+
+Then:
 ```bash
 cd /c/eFundaSA/efundasa/firebase
 firebase deploy --project dev --only firestore:rules,firestore:indexes,storage
-firebase deploy --project dev --only functions
+FUNCTIONS_DISCOVERY_TIMEOUT=60 firebase deploy --project dev --only functions
 ```
 The first functions deploy asks to switch on several Google Cloud services (Cloud Build, Artifact Registry,
 Cloud Run, Eventarc): answer **yes**. It can take 5–10 minutes. Indexes can take a few minutes to build.
+On a brand-new project the first deploy often stops part-way ("Could not create bucket", or "Permission denied
+while using the Eventarc Service Agent" for onLessonWritten / onProgressWritten). Not a code error: wait 5 minutes
+and run the same deploy again until it says "Deploy complete!".
 
 ## D. Create the organisation (you, Git Bash)
 
@@ -99,13 +113,16 @@ flutter build apk --release --dart-define=APP_ENV=prod
 ## G. Pilot checklist (prod)
 
 Before the school:
-- [ ] Parts A–E done for `efundasa-prod`; budget alert set; key file stored safely.
+- [ ] Parts A–E done for `efundasa-prod`; budget alert set; key file stored safely; `CHAT_LOCATION_KEY` set (part C).
 - [ ] `npm run create-org` for the school (`--type school`, a short school code).
 - [ ] Owner signs in, opens **Sign-in** tab: keep email/password, student number, class codes on as the school needs.
 - [ ] Invite the teachers (People → Add → Invite a person).
 - [ ] Teachers create the courses, upload one PDF and one video, publish.
 - [ ] Teacher makes a **device code** for the classroom; one device joins and opens a lesson.
 - [ ] Turn the Wi-Fi off on one device: the saved lesson still opens; "Complete" syncs when back online.
+
+- [ ] **Chat** (see part H): the owner checks **School chat settings**; one teacher ↔ parent chat and one class chat
+      work; a notification arrives on an Android phone with the app closed.
 
 On the day:
 - [ ] Each device joins with the device code (or learners with a class code / student number).
@@ -114,3 +131,22 @@ On the day:
 After:
 - [ ] Ask the school what was hard (sign-in, finding lessons, speed) and note it in `docs/status.md`.
 - [ ] Still waiting: how long to keep a learner's progress after they leave (POPIA).
+
+## H. Chat (efunda_chat)
+
+Who can chat, as built (the school changes it under the profile menu → **School chat settings**):
+- **Teachers and parents** about one learner in one course. The parent must be linked to the learner.
+- **Class chats**: a teacher starts one per course from the learners sheet. Learners who are minors join only once a
+  parent's consent is recorded.
+- **Teacher and learner one-to-one**: off by default; a school admin can turn it on from a grade (default 10).
+- **Learners never chat privately with each other.** The school's owners and admins are added to every chat a learner
+  is in, **read-only** (safeguarding): they cannot write and get no notifications.
+- **Get help** goes to the school's admins first, then eFundaSA support.
+- No chat on classroom devices or class-code sessions.
+
+Notifications: Android, iOS and the web. For the web, generate a key (Firebase console → Project settings →
+Cloud Messaging → Web Push certificates) and put it in `_webPushKeyProd` in `app/lib/config/env.dart` (it is public).
+iPhones also need an APNs key uploaded in Firebase and a Mac build.
+
+**Ask the lawyer before real schools** (the January list): parents' consent for minors, admins reading learners'
+chats, how long chats are kept (90 days now), what "Download my chat data" includes, and the location record.
